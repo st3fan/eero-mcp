@@ -119,6 +119,7 @@ READS: dict[str, dict[str, object]] = {
     },
     "get_unprofiled_data_usage_summary": {**WINDOW, "timezone": "America/Toronto"},
     "get_unprofiled_devices_data_usage": {**WINDOW, "timezone": "America/Toronto"},
+    "get_transfer_stats": {**NETWORK, "device_id": "00:00:5e:00:53:01"},
 }
 
 
@@ -161,6 +162,19 @@ def test_reads(
     read.side_effect = EeroNetworkException("private")
     error = rpc(http, "tools/call", name=name, arguments=args)
     assert error["isError"] and "private" not in str(error)
+
+
+def test_transfer_totals_require_omitting_the_device(
+    http: TestClient, eero: AsyncMock
+) -> None:
+    eero.get_transfer_stats.return_value = {"data": {"total": 25}}
+    invalid = {**NETWORK, "device_id": ""}
+    assert rpc(http, "tools/call", name="get_transfer_stats", arguments=invalid)[
+        "isError"
+    ]
+    result = rpc(http, "tools/call", name="get_transfer_stats", arguments=NETWORK)
+    assert result["structuredContent"] == {"data": {"total": 25}}
+    eero.get_transfer_stats.assert_awaited_once_with(**NETWORK, device_id=None)
 
 
 def test_usage_window(http: TestClient, eero: AsyncMock) -> None:

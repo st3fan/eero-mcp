@@ -594,6 +594,21 @@ async def get_unprofiled_devices_data_usage(
         )
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_transfer_stats(
+    network_id: str, device_id: str | None = None
+) -> dict[str, object]:
+    """Read network transfer statistics. Supply the owner's MAC address as device_id for just one client."""
+    if device_id is None:
+        validate_network_id(network_id)
+    else:
+        validate_device(network_id, device_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_transfer_stats(network_id=network_id, device_id=device_id)
+        )
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

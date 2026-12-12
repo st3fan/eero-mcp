@@ -827,6 +827,13 @@ async def get_schedules(network_id: str, profile_id: str) -> dict[str, object]:
         )
 
 
+network_read(
+    "get_blacklist",
+    "List blocked clients. Offline and paused clients need not be blocked.",
+    lambda e, n: e.get_blacklist(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

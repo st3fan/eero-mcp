@@ -34,6 +34,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | What alerts did Eero send, which are enabled and are any unread? | `get_notification_history`, `get_notification_settings`, `has_unread_notifications`. History accepts a `timestamp` cursor. Free-form messages and links are masked. Reading alerts leaves them unread. |
 | Which devices belong to a household profile? | `get_profile`, `get_profile_devices`, `get_profiles`. Use a bare `profile_id` for one profile. |
 | Is there a scheduled pause that might explain a device losing access? | `get_schedules`. Supply `profile_id`. |
+| Which clients does Eero report as blocked? | `get_blacklist`. |
 
 ## Run with Docker Compose
 

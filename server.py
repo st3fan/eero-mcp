@@ -989,6 +989,23 @@ network_read(
 )
 
 
+network_read(
+    "get_backup_internet",
+    "Read backup internet configuration.",
+    lambda e, n: e.get_backup_internet(network_id=n),
+)
+network_read(
+    "get_cellular_backup_events",
+    "Read cellular failover history on supported networks.",
+    lambda e, n: e.get_cellular_backup_events(network_id=n),
+)
+network_read(
+    "get_cellular_backup_usage",
+    "Read reported cellular backup usage.",
+    lambda e, n: e.get_cellular_backup_usage(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

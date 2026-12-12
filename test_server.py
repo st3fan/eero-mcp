@@ -120,6 +120,24 @@ READS: dict[str, dict[str, object]] = {
     "get_unprofiled_data_usage_summary": {**WINDOW, "timezone": "America/Toronto"},
     "get_unprofiled_devices_data_usage": {**WINDOW, "timezone": "America/Toronto"},
     "get_transfer_stats": {**NETWORK, "device_id": "00:00:5e:00:53:01"},
+    "get_device_insights": {
+        **WINDOW,
+        "device_id": "00:00:5e:00:53:01",
+        "insight_type": "blocked",
+    },
+    "get_devices_insights": {**WINDOW, "insight_type": "blocked"},
+    "get_insights": {**WINDOW, "insight_type": "blocked"},
+    "get_profile_devices_insights": {
+        **WINDOW,
+        "profile_id": "profile-3",
+        "insight_type": "blocked",
+    },
+    "get_profile_insights": {
+        **WINDOW,
+        "profile_id": "profile-3",
+        "insight_type": "blocked",
+    },
+    "get_profiles_insights": {**WINDOW, "insight_type": "blocked"},
 }
 
 

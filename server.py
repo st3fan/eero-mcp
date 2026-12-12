@@ -609,6 +609,146 @@ async def get_transfer_stats(
         )
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_device_insights(
+    network_id: str,
+    device_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence,
+    insight_type: str,
+) -> dict[str, object]:
+    """Read insights for a client by owner-supplied MAC address. Use ISO 8601 start and end. For insight_type try blocked, adblock or inspected."""
+    validate_device(network_id, device_id)
+    validate_window(start, end)
+    validate_id(insight_type)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_device_insights(
+                network_id=network_id,
+                device_id=device_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                insight_type=insight_type,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_devices_insights(
+    network_id: str, start: str, end: str, cadence: Cadence, insight_type: str
+) -> dict[str, object]:
+    """Compare insights across clients. Use ISO 8601 start and end. For insight_type try blocked, adblock or inspected."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    validate_id(insight_type)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_devices_insights(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                insight_type=insight_type,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_insights(
+    network_id: str, start: str, end: str, insight_type: str, cadence: Cadence = "daily"
+) -> dict[str, object]:
+    """Read network insights. Use ISO 8601 start and end. For insight_type try blocked, adblock or inspected."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    validate_id(insight_type)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_insights(
+                network_id=network_id,
+                start=start,
+                end=end,
+                insight_type=insight_type,
+                cadence=cadence,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_profile_devices_insights(
+    network_id: str,
+    profile_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence,
+    insight_type: str,
+) -> dict[str, object]:
+    """Compare insights for clients within one profile. Use ISO 8601 start and end. For insight_type try blocked, adblock or inspected."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    validate_window(start, end)
+    validate_id(insight_type)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_profile_devices_insights(
+                network_id=network_id,
+                profile_id=profile_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                insight_type=insight_type,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_profile_insights(
+    network_id: str,
+    profile_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence,
+    insight_type: str,
+) -> dict[str, object]:
+    """Read insights for one profile. Use ISO 8601 start and end. For insight_type try blocked, adblock or inspected."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    validate_window(start, end)
+    validate_id(insight_type)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_profile_insights(
+                network_id=network_id,
+                profile_id=profile_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                insight_type=insight_type,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_profiles_insights(
+    network_id: str, start: str, end: str, cadence: Cadence, insight_type: str
+) -> dict[str, object]:
+    """Compare insights across profiles. Use ISO 8601 start and end. For insight_type try blocked, adblock or inspected."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    validate_id(insight_type)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_profiles_insights(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                insight_type=insight_type,
+            )
+        )
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

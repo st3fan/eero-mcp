@@ -323,6 +323,13 @@ network_read(
 )
 
 
+network_read(
+    "get_ac_compat",
+    "Read reported AC compatibility information, if available.",
+    lambda e, n: e.get_ac_compat(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

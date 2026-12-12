@@ -1,5 +1,7 @@
 # eero-mcp
 
+![Pixel art of two mesh routers linked to a chat assistant on a vintage computer at sunset.](assets/pixel-mesh.webp)
+
 Ask an MCP agent about your Eero networks, mesh nodes and client devices. These read-only tools report what Eero sees:
 
 - `get_networks()` lists the account's networks. A network reporting `error` may still have working nodes.

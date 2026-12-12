@@ -152,6 +152,8 @@ READS: dict[str, dict[str, object]] = {
     "get_power_saving_schedules": NETWORK,
     "get_account": {},
     "get_sms_countries": {},
+    "get_invites": NETWORK,
+    "get_members": NETWORK,
 }
 
 
@@ -207,6 +209,23 @@ def test_transfer_totals_require_omitting_the_device(
     result = rpc(http, "tools/call", name="get_transfer_stats", arguments=NETWORK)
     assert result["structuredContent"] == {"data": {"total": 25}}
     eero.get_transfer_stats.assert_awaited_once_with(**NETWORK, device_id=None)
+
+
+def test_invitation_privacy(http: TestClient, eero: AsyncMock) -> None:
+    eero.get_invites.return_value = {
+        "data": [
+            {
+                "invite_role": "admin",
+                "invite_url": "hidden",
+                "invite_id": "hidden",
+                "nested": {"code": "hidden", "href": "hidden"},
+            }
+        ]
+    }
+    response = rpc(http, "tools/call", name="get_invites", arguments=NETWORK)
+    assert "hidden" not in str(response)
+    assert response["structuredContent"]["data"][0]["invite_role"] == "admin"
+    eero.query_invite.assert_not_awaited()
 
 
 def test_account_privacy(http: TestClient, eero: AsyncMock) -> None:

@@ -904,6 +904,47 @@ async def get_sms_countries() -> dict[str, object]:
         return result(await eero.get_sms_countries())
 
 
+INVITATION_FIELDS = frozenset(
+    {
+        "url",
+        "link",
+        "code",
+        "redeem",
+        "ticket",
+        "hash",
+        "pin",
+        "nonce",
+        "invite_id",
+        "redemption",
+        "href",
+        "contact",
+        "mobile",
+    }
+)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_invites(network_id: str) -> dict[str, object]:
+    """List pending invitations without redemption details. Some accounts deny this read."""
+    validate_network_id(network_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_invites(network_id=network_id),
+            extra_patterns=INVITATION_FIELDS,
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_members(network_id: str) -> dict[str, object]:
+    """List current network members and their reported roles."""
+    validate_network_id(network_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_members(network_id=network_id),
+            extra_patterns=INVITATION_FIELDS,
+        )
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

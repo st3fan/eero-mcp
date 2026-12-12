@@ -83,7 +83,7 @@ READS: dict[str, dict[str, object]] = {
         "end": "2026-04-04T03:00:00Z",
         "busy_threshold": 75,
         "eero_id": 23,
-        "band": "5GHz",
+        "band": "band_5GHz_full",
         "granularity": 60,
         "gap_data_placeholder": -1,
     },
@@ -175,6 +175,7 @@ READS: dict[str, dict[str, object]] = {
     "get_security_settings": NETWORK,
     "get_sqm_settings": NETWORK,
     "get_thread": NETWORK,
+    "get_wpa3_per_band": NETWORK,
 }
 
 
@@ -230,6 +231,18 @@ def test_transfer_totals_require_omitting_the_device(
     result = rpc(http, "tools/call", name="get_transfer_stats", arguments=NETWORK)
     assert result["structuredContent"] == {"data": {"total": 25}}
     eero.get_transfer_stats.assert_awaited_once_with(**NETWORK, device_id=None)
+
+
+def test_wifi_bands(http: TestClient, eero: AsyncMock) -> None:
+    modes = {"band_2_4GHz": "disabled", "band_5GHz_full": "transition"}
+    eero.get_wpa3_per_band.return_value = {"data": modes}
+    response = rpc(http, "tools/call", name="get_wpa3_per_band", arguments=NETWORK)
+    assert response["structuredContent"]["data"] == modes
+    invalid = {**READS["get_channel_utilization"], "band": "5GHz"}
+    assert rpc(http, "tools/call", name="get_channel_utilization", arguments=invalid)[
+        "isError"
+    ]
+    eero.get_channel_utilization.assert_not_awaited()
 
 
 def test_thread_status_masks_commissioning_data(

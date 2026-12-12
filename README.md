@@ -52,6 +52,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Which network security features and roaming settings does Eero report? | `get_fast_transition`, `get_security_settings`. Security settings return the full network record. |
 | Is Smart Queue Management configured for this network? | `get_sqm_settings`. Returns the full network record. |
 | What does Eero report about Thread on this network? | `get_thread`. |
+| Which WPA3 mode is reported for each band? | `get_wpa3_per_band`. |
 
 ## Run with Docker Compose
 

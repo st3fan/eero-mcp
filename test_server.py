@@ -85,6 +85,7 @@ READS: dict[str, dict[str, object]] = {
     "get_updates": NETWORK,
     "get_support": NETWORK,
     "get_ac_compat": NETWORK,
+    "get_ouicheck": {**NETWORK, "serial": "DEF456", "version": "7.3.1-2"},
 }
 
 

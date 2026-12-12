@@ -27,6 +27,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Does Eero report an available or scheduled firmware update? | `get_updates`. |
 | Which support contacts does Eero list for this network? | `get_support`. |
 | What AC compatibility information does Eero report for my network? | `get_ac_compat`. |
+| What does Eero’s OUI check report for this hardware and version? | `get_ouicheck`. Supply `serial` and `version` from your hardware. |
 
 ## Run with Docker Compose
 

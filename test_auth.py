@@ -1,3 +1,4 @@
+import json
 import re
 from unittest.mock import AsyncMock, patch
 
@@ -8,11 +9,13 @@ from server import app
 
 
 @pytest.mark.parametrize("restored", [False, True])
-def test_connected_setup_is_read_only(restored: bool) -> None:
+def test_connected_setup_is_read_only(
+    restored: bool, capsys: pytest.CaptureFixture[str]
+) -> None:
     origin = "http://localhost:8000"
     headers = {"Origin": origin}
     email = {"email": "owner@example.com"}
-    code = {"code": "123456", "attempt": "stale"}
+    code = {"code": "private-code", "attempt": "stale"}
     login = AsyncMock(is_authenticated=restored, credentials_persisted=True)
     with patch("server.mcp"), patch("server.client") as client:
         client.return_value.__aenter__.return_value = login
@@ -40,6 +43,32 @@ def test_connected_setup_is_read_only(restored: bool) -> None:
                 assert http.post("/auth", data=submission).status_code == 403
             login.login.assert_not_awaited()
             login.verify.assert_not_awaited()
+            logs = capsys.readouterr()
+            assert email["email"] not in logs.out + logs.err
+            assert code["code"] not in logs.out + logs.err
+            assert code["attempt"] not in logs.out + logs.err
+            records = [json.loads(line) for line in logs.out.splitlines()]
+            assert len(records) == (4 if restored else 8)
+            assert all(r["path"] == "/auth" and "arguments" not in r for r in records)
+            assert [r["status"] for r in records[-2:]] == [403, 403]
+
+
+def test_setup_error_log(capsys: pytest.CaptureFixture[str]) -> None:
+    origin = "http://localhost:8000"
+    with patch("server.mcp"), patch("server.client") as client:
+        login = AsyncMock(is_authenticated=False)
+        login.login.side_effect = RuntimeError("private-exception")
+        client.return_value.__aenter__.return_value = login
+        with TestClient(app, base_url=origin, raise_server_exceptions=False) as http:
+            response = http.post(
+                "/auth",
+                headers={"Origin": origin},
+                data={"email": "private@example.com"},
+            )
+            assert response.status_code == 500
+    logs = capsys.readouterr()
+    assert "private" not in logs.out + logs.err
+    assert json.loads(logs.out)["status"] == 500
 
 
 def test_failed_save_keeps_setup_available() -> None:

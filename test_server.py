@@ -1,4 +1,7 @@
+import json
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -482,3 +485,74 @@ def test_failures_are_not_empty_results(http: TestClient, eero: AsyncMock) -> No
         result = rpc(http, "tools/call", name="get_networks")
         assert result["isError"] and message in result["content"][0]["text"]
         assert "private" not in str(result)
+
+
+def test_access_logs(
+    http: TestClient, eero: AsyncMock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    eero.get_speed_tests.return_value = {"data": ["private-result"]}
+    eero.get_data_usage.side_effect = EeroNetworkException("private-upstream")
+    rpc(http, "tools/list")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        success = pool.submit(
+            rpc,
+            http,
+            "tools/call",
+            name="get_speed_tests",
+            arguments={
+                "network_id": "private-home",
+                "limit": 3,
+                "start_time": "private-time",
+                "cadence": "daily",
+                "unknown": "private-value",
+            },
+        )
+        failure = pool.submit(
+            rpc, http, "tools/call", name="get_data_usage", arguments=WINDOW
+        )
+        assert success.result()["structuredContent"] == {"data": ["private-result"]}
+        assert failure.result()["isError"]
+
+    logs = capsys.readouterr()
+    assert "private" not in logs.out + logs.err and "home-42" not in logs.out
+    records = [json.loads(line) for line in logs.out.splitlines()]
+    assert len(records) == len({r["request_id"] for r in records}) == 3
+    assert records[0]["mcp_method"] == "tools/list" and "tool" not in records[0]
+    for record in records:
+        assert record["status"] == 200 and record["path"] == "/mcp"
+        assert record["method"] == "POST" and record["duration_ms"] >= 0
+        assert datetime.fromisoformat(record["timestamp"]).utcoffset() == timedelta(0)
+    calls = {r["tool"]: r for r in records[1:]}
+    speed, usage = calls["get_speed_tests"], calls["get_data_usage"]
+    assert speed["mcp_method"] == usage["mcp_method"] == "tools/call"
+    assert speed["outcome"] == "success"
+    assert speed["arguments"] == {"network_id": "[masked]", "limit": 3}
+    assert usage["outcome"] == "error"
+    assert usage["arguments"] == {**WINDOW, "network_id": "[masked]"}
+
+
+def test_undispatched_access_logs(
+    http: TestClient, eero: AsyncMock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    http.get(
+        "/private-path?private-query", headers={"Authorization": "Bearer private-token"}
+    )
+    http.post(
+        "/mcp",
+        headers={
+            "Authorization": "Bearer test",
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+        },
+        content="private-body",
+    )
+    rpc(http, "tools/call", name="private-name")
+    logs = capsys.readouterr()
+    assert "private" not in logs.out + logs.err
+    records = [json.loads(line) for line in logs.out.splitlines()]
+    assert [r["status"] for r in records] == [401, 400, 200]
+    assert records[0]["path"] == "unmatched"
+    assert all(
+        set(r) == {"timestamp", "request_id", "method", "path", "status", "duration_ms"}
+        for r in records
+    )

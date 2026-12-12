@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import os
 import re
 import secrets
@@ -28,12 +27,10 @@ from starlette.routing import Mount, Route
 from starlette.templating import Jinja2Templates
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from access_log import AccessLog, configure_logging, log_mcp_dispatch
 from oauth import configured_oauth
 
-# The SDK can log upstream error details. Only surface our own failure messages.
-logging.getLogger("eero").propagate = False
-logging.getLogger("eero").addHandler(logging.NullHandler())
-
+configure_logging()
 oauth = configured_oauth()
 mcp = FastMCP(
     "Eero",
@@ -1212,6 +1209,7 @@ async def auth(request: Request) -> Response:
 
 
 local_only = Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+log_mcp_dispatch(mcp)
 transport = mcp.streamable_http_app()
 mcp_host = (
     Middleware(TrustedHostMiddleware, allowed_hosts=[oauth.host])
@@ -1227,5 +1225,6 @@ app = Starlette(
             middleware=[mcp_host],
         ),
     ],
+    middleware=[Middleware(AccessLog)],
     lifespan=lifespan,
 )

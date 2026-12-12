@@ -155,6 +155,16 @@ To remove access, revoke the grant and refresh tokens in Pocket ID and remove th
 4. Ask “Does Eero see my laptop on Home?” To check its model or priority, provide the laptop's MAC address for Home to your trusted agent.
 5. Run `docker compose up -d --force-recreate`. Ask again in a fresh conversation. You should get the list without another code.
 
+## HTTP access logs
+
+Run `docker compose logs --no-log-prefix -f eero-mcp` to follow requests. Each completed HTTP request writes one JSON line to stdout. For a tool call, check `outcome` as well as `status`: HTTP 200 can carry an MCP tool error.
+
+```json
+{"timestamp":"2026-12-12T21:00:00.000+00:00","request_id":"352ba8a4c0de4fdcb90aef14","method":"POST","path":"/mcp","status":200,"mcp_method":"tools/call","tool":"get_speed_tests","arguments":{"network_id":"[masked]","limit":3},"outcome":"success","duration_ms":42.1}
+```
+
+Logs show tool names, bounded result counts, cadence and valid time filters. They mask target identifiers and omit free text, unknown fields, query strings, headers, form data, tokens and response bodies. Requests rejected before dispatch have no tool outcome. Keep logs private: tool choices and timestamps can reveal activity.
+
 ## Development
 
 Use Python 3.13+ and [uv](https://docs.astral.sh/uv/). Checks use a mocked Eero client and require no account.

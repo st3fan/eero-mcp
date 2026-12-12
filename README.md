@@ -58,21 +58,23 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 
 ## Run with Docker Compose
 
-Use a private, single-owner machine with Docker and Compose. From a fresh checkout, create a random MCP token once and build the image locally:
+Use a private, single-owner machine with Docker and Compose. From a fresh checkout, create a random MCP token once and start the latest stable image from GitHub Container Registry:
 
 ```sh
 umask 077
 printf 'MCP_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env
-docker compose up --build -d
+docker compose up -d
 ```
 
 Open http://127.0.0.1:8000/auth in your browser. Enter your Eero email address and then the one-time code Eero sends you. Once the verified session is saved in `/app/data/session.json` on the `credentials` volume, `/auth` shows “Eero MCP is connected.” and rejects further sign-in attempts, including after restarts. This message confirms local setup, not live cloud availability.
 
 Keep the port on loopback. Anyone with access to the setup page before setup finishes can connect an account. For a remote server, run `ssh -N -L 8000:127.0.0.1:8000 user@server` on your computer and use the same local URLs through the encrypted tunnel. Don't publish `/auth` or expose the service to a shared network. Keep `.env` and the volume private.
 
-### Use a prebuilt image
+### Update or build locally
 
-To skip the local build, replace `build: .` in `compose.yaml` with `image: ghcr.io/st3fan/eero-mcp:develop`. Keep the same `.env`, loopback binding and credentials volume. Run `docker compose up -d --pull always` to pull and start the selected image. If the package is private, sign in to GHCR with read access first.
+Run `docker compose up -d --pull always` to update. If the package is private, sign in to GHCR with read access first. To pin a release, replace `:latest` in `compose.yaml` with its version, such as `:0.1.0`.
+
+To build this checkout without pulling the published Eero image, run `docker compose -f compose.local.yaml up --build -d`. Use `docker compose -f compose.local.yaml` instead of `docker compose` for every subsequent command, including session recovery. Switching files in the same directory and Compose project keeps the same `.env`, loopback binding and credentials volume.
 
 | Image tag | Published after checks pass |
 | --- | --- |
@@ -80,7 +82,7 @@ To skip the local build, replace `build: .` in `compose.yaml` with `image: ghcr.
 | `latest` | A stable Git tag such as `v1.2.3` |
 | `1.2.3` | The same image as `latest` when `v1.2.3` is pushed |
 
-The release tags become available with the first stable release. Pin a version to stay on that release. Pull requests, other branches and prerelease tags do not publish images.
+Pull requests, other branches and prerelease tags do not publish images.
 
 Maintainers: see [the release checklist](RELEASE.md) for versioning, image verification and GitHub Release notes.
 

@@ -5,6 +5,8 @@ import re
 import secrets
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Literal
 
 from eero import (
     EeroAuthenticationException,
@@ -341,6 +343,253 @@ async def get_ouicheck(network_id: str, serial: str, version: str) -> dict[str, 
         return result(
             await eero.get_ouicheck(
                 network_id=network_id, serial=serial, version=version
+            )
+        )
+
+
+Cadence = Literal["daily", "hourly"]
+
+
+def validate_window(start: str, end: str) -> None:
+    try:
+        if datetime.fromisoformat(start) < datetime.fromisoformat(end):
+            return
+    except (ValueError, TypeError):
+        pass
+    raise ToolError(
+        "Use ISO 8601 timestamps with start before end and consistent time zones."
+    )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_data_usage(
+    network_id: str, start: str, end: str, cadence: Cadence, timezone: str | None = None
+) -> dict[str, object]:
+    """Read network data usage. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_data_usage(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_data_usage_breakdown(
+    network_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence | None = None,
+    timezone: str | None = None,
+) -> dict[str, object]:
+    """Read the network usage breakdown. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_data_usage_breakdown(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+network_read(
+    "get_data_usage_report_settings",
+    "Read data usage reporting preferences.",
+    lambda e, n: e.get_data_usage_report_settings(network_id=n),
+)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_device_data_usage(
+    network_id: str,
+    device_mac: str,
+    start: str,
+    end: str,
+    cadence: Cadence,
+    timezone: str | None = None,
+) -> dict[str, object]:
+    """Read usage for one client by owner-supplied MAC address. Use ISO 8601 start and end."""
+    validate_device(network_id, device_mac)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_device_data_usage(
+                network_id=network_id,
+                device_mac=device_mac,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_devices_data_usage(
+    network_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence | None = None,
+    timezone: str | None = None,
+    profile_id: str | None = None,
+) -> dict[str, object]:
+    """Compare client usage, optionally within a profile. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    if profile_id is not None:
+        validate_id(profile_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_devices_data_usage(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+                profile_id=profile_id,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_eero_data_usage(
+    network_id: str,
+    eero_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence,
+    timezone: str | None = None,
+) -> dict[str, object]:
+    """Read usage for a single mesh node by bare eero_id. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_id(eero_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_eero_data_usage(
+                network_id=network_id,
+                eero_id=eero_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_eeros_data_usage(
+    network_id: str, start: str, end: str, cadence: Cadence, timezone: str | None = None
+) -> dict[str, object]:
+    """Compare data usage across mesh nodes. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_eeros_data_usage(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_eeros_data_usage_summary(
+    network_id: str, start: str, end: str, cadence: Cadence, timezone: str | None = None
+) -> dict[str, object]:
+    """Read the usage summary for mesh nodes. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_eeros_data_usage_summary(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_profile_data_usage(
+    network_id: str,
+    profile_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence,
+    timezone: str | None = None,
+) -> dict[str, object]:
+    """Read usage for one profile by bare profile_id. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_profile_data_usage(
+                network_id=network_id,
+                profile_id=profile_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_unprofiled_data_usage_summary(
+    network_id: str, start: str, end: str, cadence: Cadence, timezone: str | None = None
+) -> dict[str, object]:
+    """Read total usage for clients without a profile. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_unprofiled_data_usage_summary(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_unprofiled_devices_data_usage(
+    network_id: str,
+    start: str,
+    end: str,
+    cadence: Cadence | None = None,
+    timezone: str | None = None,
+) -> dict[str, object]:
+    """Compare usage by clients without a profile. Use ISO 8601 start and end."""
+    validate_network_id(network_id)
+    validate_window(start, end)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_unprofiled_devices_data_usage(
+                network_id=network_id,
+                start=start,
+                end=end,
+                cadence=cadence,
+                timezone=timezone,
             )
         )
 

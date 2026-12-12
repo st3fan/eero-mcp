@@ -39,7 +39,7 @@ def test_requires_token(http: TestClient, monkeypatch: pytest.MonkeyPatch) -> No
         assert http.request(method, "/mcp", headers=headers).status_code == 401
 
 
-def rpc(http: TestClient, method: str, **params: str) -> dict[str, Any]:
+def rpc(http: TestClient, method: str, **params: object) -> dict[str, Any]:
     response = http.post(
         "/mcp",
         headers={
@@ -53,35 +53,60 @@ def rpc(http: TestClient, method: str, **params: str) -> dict[str, Any]:
 
 
 def test_networks(http: TestClient, eero: AsyncMock) -> None:
-    (tool,) = rpc(http, "tools/list")["tools"]
-    assert tool["name"] == "get_networks"
-    assert tool["annotations"]["readOnlyHint"]
-    assert not tool["inputSchema"]["properties"]
+    tools = {tool["name"]: tool for tool in rpc(http, "tools/list")["tools"]}
+    assert set(tools) == {"get_networks", "get_eeros"}
+    assert all(tool["annotations"]["readOnlyHint"] for tool in tools.values())
+    assert not tools["get_networks"]["inputSchema"]["properties"]
+    assert tools["get_eeros"]["inputSchema"]["required"] == ["network_id"]
 
     eero.get_networks.return_value = {
+        "meta": {"code": 200},
         "data": {
             "networks": {
                 "count": 3,
                 "data": [
-                    {"name": "Home", "status": "online", "private": "hidden"},
+                    {"name": "Home", "status": "error", "url": "/2.2/networks/72"},
                     {"name": "Home", "status": "offline"},
                     {"id": 3},
                 ],
             }
-        }
+        },
     }
     result = rpc(http, "tools/call", name="get_networks")
-    assert "hidden" not in str(result)
-    assert result["structuredContent"]["result"] == [
-        {"name": "Home", "status": "online"},
-        {"name": "Home", "status": "offline"},
-        {"name": "Unnamed network", "status": "unknown"},
-    ]
+    assert result["structuredContent"] == eero.get_networks.return_value
     eero.get_networks.return_value = {"data": []}
     assert (
-        rpc(http, "tools/call", name="get_networks")["structuredContent"]["result"]
-        == []
+        rpc(http, "tools/call", name="get_networks")["structuredContent"]["data"] == []
     )
+
+
+def test_eeros(http: TestClient, eero: AsyncMock) -> None:
+    eero.get_eeros.return_value = {
+        "data": [
+            {
+                "location": "Hall",
+                "status": "online",
+                "gateway": True,
+                "extra": {"password": "hidden-value", "otp": "hidden-code"},
+            },
+            {"location": "Office", "status": "offline"},
+            {"location": None, "status": " "},
+        ]
+    }
+    for identifier in ("", "/networks/72"):
+        result = rpc(
+            http, "tools/call", name="get_eeros", arguments={"network_id": identifier}
+        )
+        assert result["isError"]
+    eero.get_eeros.assert_not_awaited()
+
+    result = rpc(http, "tools/call", name="get_eeros", arguments={"network_id": "72"})
+    eero.get_eeros.assert_awaited_once_with(network_id="72")
+    eero.get_networks.assert_not_awaited()
+    assert "hidden" not in str(result)
+    nodes = result["structuredContent"]["data"]
+    assert nodes[0]["gateway"] is True
+    assert nodes[1:] == eero.get_eeros.return_value["data"][1:]
 
 
 def test_failures_are_not_empty_results(http: TestClient, eero: AsyncMock) -> None:

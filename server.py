@@ -1,12 +1,18 @@
 import asyncio
 import logging
 import os
+import re
 import secrets
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import TypedDict
 
-from eero import EeroAuthenticationException, EeroClient, EeroException
+from eero import (
+    EeroAuthenticationException,
+    EeroClient,
+    EeroException,
+    redact_sensitive,
+)
+from eero.logging import DEFAULT_SENSITIVE_PATTERNS
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -32,49 +38,25 @@ def client() -> EeroClient:
     return EeroClient(cookie_file="data/session.json", use_keyring=False)
 
 
-class Network(TypedDict):
-    name: str
-    status: str
+def result(response: dict[str, object]) -> dict[str, object]:
+    if not isinstance(response.get("data"), (dict, list)) or response["data"] == {}:
+        raise ValueError
+    return redact_sensitive(
+        response,
+        patterns=DEFAULT_SENSITIVE_PATTERNS
+        | {"otp", "passcode", "passphrase", "verification_code", "psk"},
+        visible_chars=0,
+    )
 
 
-def networks(data: object) -> list[Network]:
-    if isinstance(data, dict):
-        data = data.get("networks", data.get("data"))
-        if isinstance(data, dict):
-            data = data.get("data")
-    if not isinstance(data, list):
-        raise TypeError
-
-    result: list[Network] = []
-    for entry in data:
-        if not isinstance(entry, dict) or not entry.keys() & {
-            "name",
-            "status",
-            "url",
-            "id",
-        }:
-            raise ValueError
-        name, status = entry.get("name"), entry.get("status")
-        if not isinstance(name, str | None) or not isinstance(status, str | None):
-            raise TypeError
-        result.append(
-            Network(
-                name=(name or "").strip() or "Unnamed network",
-                status=(status or "").strip() or "unknown",
-            )
-        )
-    return result
-
-
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def get_networks() -> list[Network]:
-    """List Eero network names and reported statuses. Unknown does not mean offline."""
+@asynccontextmanager
+async def authenticated_client() -> AsyncGenerator[EeroClient]:
     try:
         # A pending browser login must never be used for a tool call.
         async with client() as eero:
             if eero.is_authenticated:
-                response = await eero.get_networks()
-                return networks(response["data"])
+                yield eero
+                return
     except EeroAuthenticationException:
         pass
     except (EeroException, OSError, KeyError, TypeError, ValueError):
@@ -82,6 +64,22 @@ async def get_networks() -> list[Network]:
             "Eero network information is unavailable. Try again later."
         ) from None
     raise ToolError("Ask the owner to sign in to Eero at /auth in a browser.")
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_networks() -> dict[str, object]:
+    """List Eero networks. An error does not imply an outage. Use get_eeros to check individual nodes."""
+    async with authenticated_client() as eero:
+        return result(await eero.get_networks())
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_eeros(network_id: str) -> dict[str, object]:
+    """List mesh nodes using the network ID or final URL segment from get_networks. Missing status does not mean offline."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", network_id):
+        raise ToolError("Provide a bare network ID from get_networks.")
+    async with authenticated_client() as eero:
+        return result(await eero.get_eeros(network_id=network_id))
 
 
 class BearerAuth:

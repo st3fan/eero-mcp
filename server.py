@@ -62,6 +62,10 @@ def result(
             "verification_code",
             "psk",
             "dataset",
+            "data_set",
+            "tlv",
+            "joiner",
+            "network_material",
             "qr_code",
             "qrcode",
             "wifi_code",
@@ -1091,6 +1095,13 @@ network_read(
     "get_sqm_settings",
     "Read the network record for Smart Queue Management (sqm). Missing does not mean disabled.",
     lambda e, n: e.get_sqm_settings(network_id=n),
+)
+
+
+network_read(
+    "get_thread",
+    "Read Thread smart-home status with commissioning data masked.",
+    lambda e, n: e.get_thread(network_id=n),
 )
 
 

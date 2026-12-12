@@ -54,6 +54,12 @@ def rpc(http: TestClient, method: str, **params: object) -> dict[str, Any]:
 
 DEVICE_READS = ("get_device", "get_device_labels", "get_device_priority")
 NETWORK = {"network_id": "home-42"}
+WINDOW = {
+    **NETWORK,
+    "start": "2026-04-01T01:00:00Z",
+    "end": "2026-04-04T03:00:00Z",
+    "cadence": "hourly",
+}
 READS: dict[str, dict[str, object]] = {
     "get_network": NETWORK,
     "get_guest_network": NETWORK,
@@ -86,6 +92,33 @@ READS: dict[str, dict[str, object]] = {
     "get_support": NETWORK,
     "get_ac_compat": NETWORK,
     "get_ouicheck": {**NETWORK, "serial": "DEF456", "version": "7.3.1-2"},
+    "get_data_usage": {**WINDOW, "timezone": "America/Toronto"},
+    "get_data_usage_breakdown": {**WINDOW, "timezone": "America/Toronto"},
+    "get_data_usage_report_settings": NETWORK,
+    "get_device_data_usage": {
+        **WINDOW,
+        "device_mac": "00:00:5e:00:53:02",
+        "timezone": "America/Toronto",
+    },
+    "get_devices_data_usage": {
+        **WINDOW,
+        "timezone": "America/Toronto",
+        "profile_id": "profile-3",
+    },
+    "get_eero_data_usage": {
+        **WINDOW,
+        "eero_id": "node-2",
+        "timezone": "America/Toronto",
+    },
+    "get_eeros_data_usage": {**WINDOW, "timezone": "America/Toronto"},
+    "get_eeros_data_usage_summary": {**WINDOW, "timezone": "America/Toronto"},
+    "get_profile_data_usage": {
+        **WINDOW,
+        "profile_id": "profile-3",
+        "timezone": "America/Toronto",
+    },
+    "get_unprofiled_data_usage_summary": {**WINDOW, "timezone": "America/Toronto"},
+    "get_unprofiled_devices_data_usage": {**WINDOW, "timezone": "America/Toronto"},
 }
 
 
@@ -95,7 +128,7 @@ def test_reads(
 ) -> None:
     read = getattr(eero, name)
     for key in args:
-        if not key.endswith(("_id", "serial")):
+        if not key.endswith(("_id", "serial", "_mac")):
             continue
         invalid = {**args, key: "/wrong/target"}
         assert rpc(http, "tools/call", name=name, arguments=invalid)["isError"]
@@ -128,6 +161,18 @@ def test_reads(
     read.side_effect = EeroNetworkException("private")
     error = rpc(http, "tools/call", name=name, arguments=args)
     assert error["isError"] and "private" not in str(error)
+
+
+def test_usage_window(http: TestClient, eero: AsyncMock) -> None:
+    for override in (
+        {"start": "yesterday"},
+        {"end": "2026-04-01T02:00:00+02:00"},
+        {"cadence": "weekly"},
+    ):
+        assert rpc(
+            http, "tools/call", name="get_data_usage", arguments={**WINDOW, **override}
+        )["isError"]
+    eero.get_data_usage.assert_not_awaited()
 
 
 def test_discovery(http: TestClient, eero: AsyncMock) -> None:

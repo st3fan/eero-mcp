@@ -30,6 +30,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | What does Eero’s OUI check report for this hardware and version? | `get_ouicheck`. Supply `serial` and `version` from your hardware. |
 | How much data did the network, a node, a profile or a client use in a given period? | `get_data_usage`, `get_data_usage_breakdown`, `get_data_usage_report_settings`, `get_device_data_usage`, `get_devices_data_usage`, `get_eero_data_usage`, `get_eeros_data_usage`, `get_eeros_data_usage_summary`, `get_profile_data_usage`, `get_unprofiled_data_usage_summary`, `get_unprofiled_devices_data_usage`. For series use ISO 8601 `start` and `end`, hourly or daily `cadence` and optional `timezone`. Target a bare `eero_id`, `profile_id` or owner-supplied `device_mac` where applicable. |
 | What transfer statistics are available for this network or one client? | `get_transfer_stats`. Omit `device_id` for totals or supply a MAC for one client. |
+| How did the reported counts of blocked or inspected activity change over time? | `get_device_insights`, `get_devices_insights`, `get_insights`, `get_profile_devices_insights`, `get_profile_insights`, `get_profiles_insights`. Supply ISO 8601 `start` and `end`, daily or hourly `cadence`, and `insight_type` such as `blocked`. Individual reads need `profile_id` or an owner-supplied MAC as `device_id`. |
 
 ## Run with Docker Compose
 

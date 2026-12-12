@@ -164,6 +164,7 @@ READS: dict[str, dict[str, object]] = {
     "get_cellular_backup_usage": NETWORK,
     "discover_backup_ssids": NETWORK,
     "list_backup_access_points": NETWORK,
+    "get_multistaticip": NETWORK,
 }
 
 

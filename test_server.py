@@ -53,11 +53,68 @@ def rpc(http: TestClient, method: str, **params: object) -> dict[str, Any]:
 
 
 DEVICE_READS = ("get_device", "get_device_labels", "get_device_priority")
+NETWORK = {"network_id": "home-42"}
+READS: dict[str, dict[str, object]] = {
+    "get_network": NETWORK,
+    "get_guest_network": NETWORK,
+    "get_premium_status": NETWORK,
+    "get_speed_tests": {
+        **NETWORK,
+        "limit": 2,
+        "start_time": "2026-05-01T00:00:00Z",
+        "end_time": "2026-05-03T00:00:00Z",
+    },
+}
+
+
+@pytest.mark.parametrize("name,args", READS.items())
+def test_reads(
+    http: TestClient, eero: AsyncMock, name: str, args: dict[str, object]
+) -> None:
+    read = getattr(eero, name)
+    for key in args.keys() & {"network_id"}:
+        invalid = {**args, key: "/wrong/target"}
+        assert rpc(http, "tools/call", name=name, arguments=invalid)["isError"]
+    read.assert_not_awaited()
+    read.return_value = {
+        "meta": {"code": 200},
+        "data": [
+            {
+                "enabled": False,
+                "value": 0,
+                "nested": {
+                    "password": "hidden",
+                    "dataset": "hidden",
+                    "pskc": "hidden",
+                    "qr_code": "hidden",
+                },
+            }
+        ],
+    }
+    response = rpc(http, "tools/call", name=name, arguments=args)
+    read.assert_awaited_once_with(**args)
+    assert "hidden" not in str(response)
+    record = response["structuredContent"]["data"][0]
+    assert record["enabled"] is False and record["value"] == 0
+    assert response["structuredContent"]["meta"] == {"code": 200}
+    read.return_value = {"data": []}
+    assert rpc(http, "tools/call", name=name, arguments=args)["structuredContent"] == {
+        "data": []
+    }
+    read.side_effect = EeroNetworkException("private")
+    error = rpc(http, "tools/call", name=name, arguments=args)
+    assert error["isError"] and "private" not in str(error)
 
 
 def test_discovery(http: TestClient, eero: AsyncMock) -> None:
     tools = {tool["name"]: tool for tool in rpc(http, "tools/list")["tools"]}
-    assert set(tools) == {"get_networks", "get_eeros", "get_devices", *DEVICE_READS}
+    assert set(tools) == {
+        "get_networks",
+        "get_eeros",
+        "get_devices",
+        *DEVICE_READS,
+        *READS,
+    }
     assert all(tool["annotations"]["readOnlyHint"] for tool in tools.values())
     assert not any(tool["annotations"]["destructiveHint"] for tool in tools.values())
     assert not tools["get_networks"]["inputSchema"]["properties"]

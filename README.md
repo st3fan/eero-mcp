@@ -1,6 +1,6 @@
 # eero-mcp
 
-Ask an MCP agent about your Eero networks, mesh nodes and client devices. Six read-only tools report what Eero sees:
+Ask an MCP agent about your Eero networks, mesh nodes and client devices. These read-only tools report what Eero sees:
 
 - `get_networks()` lists the account's networks. A network reporting `error` may still have working nodes.
 - `get_eeros(network_id)` lists mesh nodes for one network. Pass the ID as a string, for example `"72"` for `/2.2/networks/72` in the network's `url`.
@@ -13,6 +13,14 @@ For one client, pass the same network ID and supply its MAC address separately a
 - `get_device_priority(network_id, device_id)` reads the device record for priority information. If priority is missing, its state is unknown.
 
 All tools return the `eero-api` response directly in MCP `structuredContent`, preserving `meta`, `data` and nested fields. The SDK masks sensitive fields by key name. Missing statuses stay missing and do not imply an outage. A failed check returns a tool error.
+
+## More read-only tools
+
+Use the bare `network_id` from `get_networks` for network reads. Tool discovery lists required arguments and optional filters. Availability depends on your account, subscription and hardware.
+
+| Ask your agent | Tools and inputs |
+| --- | --- |
+| What does my network report, and how fast was the last test? | `get_network`, `get_guest_network`, `get_premium_status`, `get_speed_tests` (optional `limit`, `start_time`, `end_time`). No test is started. |
 
 ## Run with Docker Compose
 
@@ -40,7 +48,7 @@ bearer_token_env_var = "MCP_TOKEN"
 
 Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then restart the client. Never put tokens or Eero sign-in details in a prompt. Only connect trusted agents: responses can include network IDs, IP addresses, node locations and configuration details. To rotate the token, change it on both sides and run `docker compose up -d`.
 
-1. Confirm the agent discovers only the six read-only tools listed above.
+1. Confirm the agent discovers only the read-only tools listed above.
 2. Ask “Which Eero networks do I manage, and what is the status of each?” Check that the agent calls the tool and compare the answer with the Eero app. Duplicate names stay separate.
 3. Ask “Which eeros are offline on Home?” using one of the listed names. Compare the locations and statuses with the app.
 4. Ask “Does Eero see my laptop on Home?” To check its model or priority, provide the laptop's MAC address for Home to your trusted agent.

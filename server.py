@@ -3,7 +3,7 @@ import logging
 import os
 import re
 import secrets
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from eero import (
@@ -44,7 +44,20 @@ def result(response: dict[str, object]) -> dict[str, object]:
     return redact_sensitive(
         response,
         patterns=DEFAULT_SENSITIVE_PATTERNS
-        | {"otp", "passcode", "passphrase", "verification_code", "psk"},
+        | {
+            "otp",
+            "passcode",
+            "passphrase",
+            "verification_code",
+            "psk",
+            "dataset",
+            "qr_code",
+            "qrcode",
+            "wifi_code",
+            "setup_code",
+            "commissioning",
+            "pairing_code",
+        },
         visible_chars=0,
     )
 
@@ -129,6 +142,61 @@ async def get_device_priority(network_id: str, device_id: str) -> dict[str, obje
     async with authenticated_client() as eero:
         return result(
             await eero.get_device_priority(network_id=network_id, device_id=device_id)
+        )
+
+
+def network_read(
+    name: str,
+    description: str,
+    read: Callable[[EeroClient, str], Awaitable[dict[str, object]]],
+) -> None:
+    @mcp.tool(
+        name=name,
+        description=description,
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    )
+    async def tool(network_id: str) -> dict[str, object]:
+        validate_network_id(network_id)
+        async with authenticated_client() as eero:
+            return result(await read(eero, network_id))
+
+
+network_read(
+    "get_network",
+    "Read the full network record using a bare network ID from get_networks.",
+    lambda e, n: e.get_network(network_id=n),
+)
+network_read(
+    "get_guest_network",
+    "Check guest network settings without revealing the Wi-Fi password.",
+    lambda e, n: e.get_guest_network(network_id=n),
+)
+network_read(
+    "get_premium_status",
+    "Check network premium subscription status.",
+    lambda e, n: e.get_premium_status(network_id=n),
+)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_speed_tests(
+    network_id: str,
+    limit: int | None = None,
+    start_time: str | None = None,
+    end_time: str | None = None,
+) -> dict[str, object]:
+    """Read past speed tests with optional time bounds. Never starts a test."""
+    validate_network_id(network_id)
+    if limit is not None and limit < 1:
+        raise ToolError("Provide a positive result limit.")
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_speed_tests(
+                network_id=network_id,
+                limit=limit,
+                start_time=start_time,
+                end_time=end_time,
+            )
         )
 
 

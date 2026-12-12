@@ -45,6 +45,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Which fallback access points are configured and what did the last discovery report? | `discover_backup_ssids`, `list_backup_access_points`. |
 | Does this network have a multi-static-IP configuration? | `get_multistaticip`. |
 | What routing information does Eero report for the selected network? | `get_routing`. |
+| Which IP addresses has the owner reserved for clients? | `get_reservations`. |
 
 ## Run with Docker Compose
 

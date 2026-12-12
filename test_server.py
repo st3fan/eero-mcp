@@ -166,6 +166,7 @@ READS: dict[str, dict[str, object]] = {
     "list_backup_access_points": NETWORK,
     "get_multistaticip": NETWORK,
     "get_routing": NETWORK,
+    "get_reservations": NETWORK,
 }
 
 

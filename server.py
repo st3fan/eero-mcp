@@ -1032,6 +1032,13 @@ network_read(
 )
 
 
+network_read(
+    "get_reservations",
+    "List DHCP address reservations, which need not be active leases.",
+    lambda e, n: e.get_reservations(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

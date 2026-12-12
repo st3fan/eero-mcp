@@ -150,6 +150,8 @@ READS: dict[str, dict[str, object]] = {
     "get_dns_policy_applications": {**NETWORK, "profile_id": "profile-3"},
     "get_profile_dns_policies": {**NETWORK, "profile_id": "profile-3"},
     "get_power_saving_schedules": NETWORK,
+    "get_account": {},
+    "get_sms_countries": {},
 }
 
 
@@ -205,6 +207,23 @@ def test_transfer_totals_require_omitting_the_device(
     result = rpc(http, "tools/call", name="get_transfer_stats", arguments=NETWORK)
     assert result["structuredContent"] == {"data": {"total": 25}}
     eero.get_transfer_stats.assert_awaited_once_with(**NETWORK, device_id=None)
+
+
+def test_account_privacy(http: TestClient, eero: AsyncMock) -> None:
+    eero.get_account.return_value = {
+        "data": {
+            "networks": {"count": 2},
+            "contact": {"value": "hidden"},
+            "email": "hidden",
+            "billing": {"address": "hidden"},
+            "mobile": "hidden",
+            "user_token": "hidden",
+        }
+    }
+    response = rpc(http, "tools/call", name="get_account")
+    assert "hidden" not in str(response)
+    assert response["structuredContent"]["data"]["networks"] == {"count": 2}
+    eero.get_account.assert_awaited_once_with()
 
 
 def test_notification_privacy(http: TestClient, eero: AsyncMock) -> None:

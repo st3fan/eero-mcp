@@ -68,6 +68,13 @@ def result(
             "setup_code",
             "commissioning",
             "pairing_code",
+            "invite_url",
+            "invite_code",
+            "payment",
+            "billing",
+            "credit_card",
+            "card_number",
+            "recovery_code",
         },
         visible_chars=0,
     )
@@ -876,6 +883,25 @@ network_read(
     "Read power-saving schedules, not current power state.",
     lambda e, n: e.get_power_saving_schedules(network_id=n),
 )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_account() -> dict[str, object]:
+    """Read the signed-in account record with sensitive fields masked."""
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_account(),
+            extra_patterns=frozenset(
+                {"contact", "address", "invite", "mobile", "mfa", "verification"}
+            ),
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_sms_countries() -> dict[str, object]:
+    """List supported SMS countries without sending a message."""
+    async with authenticated_client() as eero:
+        return result(await eero.get_sms_countries())
 
 
 class BearerAuth:

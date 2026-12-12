@@ -168,6 +168,8 @@ READS: dict[str, dict[str, object]] = {
     "get_routing": NETWORK,
     "get_reservations": NETWORK,
     "get_forwards": NETWORK,
+    "get_subnet_content_filters": {**NETWORK, "subnet_id": "subnet-4"},
+    "get_subnets_config": NETWORK,
 }
 
 

@@ -1046,6 +1046,28 @@ network_read(
 )
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_subnet_content_filters(
+    network_id: str, subnet_id: str
+) -> dict[str, object]:
+    """Read content filters for one bare subnet_id from get_subnets_config."""
+    validate_network_id(network_id)
+    validate_id(subnet_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_subnet_content_filters(
+                network_id=network_id, subnet_id=subnet_id
+            )
+        )
+
+
+network_read(
+    "get_subnets_config",
+    "Read subnet configuration for this network.",
+    lambda e, n: e.get_subnets_config(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

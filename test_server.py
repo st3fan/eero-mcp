@@ -174,6 +174,7 @@ READS: dict[str, dict[str, object]] = {
     "get_fast_transition": NETWORK,
     "get_security_settings": NETWORK,
     "get_sqm_settings": NETWORK,
+    "get_thread": NETWORK,
 }
 
 
@@ -229,6 +230,29 @@ def test_transfer_totals_require_omitting_the_device(
     result = rpc(http, "tools/call", name="get_transfer_stats", arguments=NETWORK)
     assert result["structuredContent"] == {"data": {"total": 25}}
     eero.get_transfer_stats.assert_awaited_once_with(**NETWORK, device_id=None)
+
+
+def test_thread_status_masks_commissioning_data(
+    http: TestClient, eero: AsyncMock
+) -> None:
+    eero.get_thread.return_value = {
+        "data": {
+            "thread_enable": False,
+            "networks": [
+                {
+                    "network_key": "hidden",
+                    "active_operational_dataset": "hidden",
+                    "tlvs": "hidden",
+                    "pskc": "hidden",
+                    "joiner_code": "hidden",
+                }
+            ],
+        }
+    }
+    response = rpc(http, "tools/call", name="get_thread", arguments=NETWORK)
+    assert response["structuredContent"]["data"]["thread_enable"] is False
+    assert "hidden" not in str(response)
+    eero.regenerate_thread_credentials.assert_not_awaited()
 
 
 def test_backup_discovery_is_passive(http: TestClient, eero: AsyncMock) -> None:

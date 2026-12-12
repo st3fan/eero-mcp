@@ -1,6 +1,6 @@
 services:
   eero-mcp:
-    build: .
+    image: ghcr.io/st3fan/eero-mcp:latest
     ports:
       - "127.0.0.1:8000:8000"
     environment:

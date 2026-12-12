@@ -46,6 +46,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Does this network have a multi-static-IP configuration? | `get_multistaticip`. |
 | What routing information does Eero report for the selected network? | `get_routing`. |
 | Which IP addresses has the owner reserved for clients? | `get_reservations`. |
+| Which port-forwarding rules are configured on my network? | `get_forwards`. |
 
 ## Run with Docker Compose
 

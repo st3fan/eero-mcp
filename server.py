@@ -303,7 +303,10 @@ async def get_channel_utilization(
     end: str,
     busy_threshold: int | None = None,
     eero_id: int | None = None,
-    band: str | None = None,
+    band: Literal[
+        "band_2_4GHz", "band_5GHz_low", "band_5GHz_high", "band_5GHz_full", "band_6GHz"
+    ]
+    | None = None,
     granularity: int | None = None,
     gap_data_placeholder: int | None = None,
 ) -> dict[str, object]:
@@ -1102,6 +1105,13 @@ network_read(
     "get_thread",
     "Read Thread smart-home status with commissioning data masked.",
     lambda e, n: e.get_thread(network_id=n),
+)
+
+
+network_read(
+    "get_wpa3_per_band",
+    "Read WPA3 modes by Wi-Fi band. Missing bands have unknown status.",
+    lambda e, n: e.get_wpa3_per_band(network_id=n),
 )
 
 

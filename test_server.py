@@ -173,6 +173,7 @@ READS: dict[str, dict[str, object]] = {
     "get_dns_settings": NETWORK,
     "get_fast_transition": NETWORK,
     "get_security_settings": NETWORK,
+    "get_sqm_settings": NETWORK,
 }
 
 

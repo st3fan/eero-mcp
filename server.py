@@ -1087,6 +1087,13 @@ network_read(
 )
 
 
+network_read(
+    "get_sqm_settings",
+    "Read the network record for Smart Queue Management (sqm). Missing does not mean disabled.",
+    lambda e, n: e.get_sqm_settings(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

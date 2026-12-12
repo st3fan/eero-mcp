@@ -154,6 +154,7 @@ READS: dict[str, dict[str, object]] = {
     "get_sms_countries": {},
     "get_invites": NETWORK,
     "get_members": NETWORK,
+    "get_permissions": NETWORK,
 }
 
 

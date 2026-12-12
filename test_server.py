@@ -141,6 +141,9 @@ READS: dict[str, dict[str, object]] = {
     "get_notification_history": {**NETWORK, "timestamp": "2026-04-01T01:30:00Z"},
     "get_notification_settings": NETWORK,
     "has_unread_notifications": NETWORK,
+    "get_profile": {**NETWORK, "profile_id": "profile-3"},
+    "get_profile_devices": {**NETWORK, "profile_id": "profile-3"},
+    "get_profiles": NETWORK,
 }
 
 

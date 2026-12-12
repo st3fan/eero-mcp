@@ -1039,6 +1039,13 @@ network_read(
 )
 
 
+network_read(
+    "get_forwards",
+    "List configured port forwards. This does not check reachability.",
+    lambda e, n: e.get_forwards(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

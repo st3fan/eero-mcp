@@ -33,6 +33,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | How did the reported counts of blocked or inspected activity change over time? | `get_device_insights`, `get_devices_insights`, `get_insights`, `get_profile_devices_insights`, `get_profile_insights`, `get_profiles_insights`. Supply ISO 8601 `start` and `end`, daily or hourly `cadence`, and `insight_type` such as `blocked`. Individual reads need `profile_id` or an owner-supplied MAC as `device_id`. |
 | What alerts did Eero send, which are enabled and are any unread? | `get_notification_history`, `get_notification_settings`, `has_unread_notifications`. History accepts a `timestamp` cursor. Free-form messages and links are masked. Reading alerts leaves them unread. |
 | Which devices belong to a household profile? | `get_profile`, `get_profile_devices`, `get_profiles`. Use a bare `profile_id` for one profile. |
+| Is there a scheduled pause that might explain a device losing access? | `get_schedules`. Supply `profile_id`. |
 
 ## Run with Docker Compose
 

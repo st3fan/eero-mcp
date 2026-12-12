@@ -816,6 +816,17 @@ network_read(
 )
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_schedules(network_id: str, profile_id: str) -> dict[str, object]:
+    """Read scheduled pauses for a profile, including disabled periods."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_schedules(network_id=network_id, profile_id=profile_id)
+        )
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

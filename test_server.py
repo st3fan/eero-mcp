@@ -144,6 +144,7 @@ READS: dict[str, dict[str, object]] = {
     "get_profile": {**NETWORK, "profile_id": "profile-3"},
     "get_profile_devices": {**NETWORK, "profile_id": "profile-3"},
     "get_profiles": NETWORK,
+    "get_schedules": {**NETWORK, "profile_id": "profile-3"},
 }
 
 

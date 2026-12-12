@@ -39,6 +39,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | When is the network scheduled to use power saving? | `get_power_saving_schedules`. |
 | Which account information and supported SMS regions does Eero report? | `get_account`, `get_sms_countries`. No network ID required. |
 | Who has access to the selected network and which invitations remain pending? | `get_invites`, `get_members`. Invites may be unavailable. Redemption fields are masked. |
+| What access does my account have on this particular network? | `get_permissions`. |
 
 ## Run with Docker Compose
 

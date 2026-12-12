@@ -945,6 +945,13 @@ async def get_members(network_id: str) -> dict[str, object]:
         )
 
 
+network_read(
+    "get_permissions",
+    "Read the signed-in account's permissions for one network.",
+    lambda e, n: e.get_permissions(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

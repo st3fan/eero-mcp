@@ -200,6 +200,57 @@ async def get_speed_tests(
         )
 
 
+def validate_id(value: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", value):
+        raise ToolError("Provide a bare identifier, not a URL or masked value.")
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_connections(network_id: str, eero_id: str) -> dict[str, object]:
+    """List connections for one mesh node using its bare eero_id."""
+    validate_network_id(network_id)
+    validate_id(eero_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_connections(network_id=network_id, eero_id=eero_id)
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_eero(network_id: str, eero_id: str) -> dict[str, object]:
+    """Read one mesh node using its bare eero_id from get_eeros."""
+    validate_network_id(network_id)
+    validate_id(eero_id)
+    async with authenticated_client() as eero:
+        return result(await eero.get_eero(network_id=network_id, eero_id=eero_id))
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_eero_support(eero_serial: str) -> dict[str, object]:
+    """Read support information by owner-supplied node serial. May be unavailable."""
+    validate_id(eero_serial)
+    async with authenticated_client() as eero:
+        return result(await eero.get_eero_support(eero_serial=eero_serial))
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_led_status(network_id: str, eero_id: str) -> dict[str, object]:
+    """Check the status light for one node by bare eero_id."""
+    validate_network_id(network_id)
+    validate_id(eero_id)
+    async with authenticated_client() as eero:
+        return result(await eero.get_led_status(network_id=network_id, eero_id=eero_id))
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_nightlight(network_id: str, eero_id: str) -> dict[str, object]:
+    """Read nightlight settings for a supported Beacon by bare eero_id."""
+    validate_network_id(network_id)
+    validate_id(eero_id)
+    async with authenticated_client() as eero:
+        return result(await eero.get_nightlight(network_id=network_id, eero_id=eero_id))
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

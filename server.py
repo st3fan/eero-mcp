@@ -309,6 +309,13 @@ network_read(
 )
 
 
+network_read(
+    "get_updates",
+    "Read firmware update information. Missing availability does not mean up to date.",
+    lambda e, n: e.get_updates(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

@@ -82,6 +82,7 @@ READS: dict[str, dict[str, object]] = {
         "gap_data_placeholder": -1,
     },
     "get_network_scan": NETWORK,
+    "get_updates": NETWORK,
 }
 
 

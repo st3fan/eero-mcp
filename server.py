@@ -40,9 +40,18 @@ def client() -> EeroClient:
     return EeroClient(cookie_file="data/session.json", use_keyring=False)
 
 
-def result(response: dict[str, object]) -> dict[str, object]:
+def result(
+    response: dict[str, object], *, extra_patterns: frozenset[str] = frozenset()
+) -> dict[str, object]:
     if not isinstance(response.get("data"), (dict, list)) or response["data"] == {}:
         raise ValueError
+    if extra_patterns:
+        response = {
+            **response,
+            "data": redact_sensitive(
+                response["data"], patterns=extra_patterns, visible_chars=0
+            ),
+        }
     return redact_sensitive(
         response,
         patterns=DEFAULT_SENSITIVE_PATTERNS
@@ -747,6 +756,35 @@ async def get_profiles_insights(
                 insight_type=insight_type,
             )
         )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_notification_history(
+    network_id: str, timestamp: str | None = None
+) -> dict[str, object]:
+    """Read alert history with an optional timestamp cursor. Leaves alerts unread."""
+    validate_network_id(network_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_notification_history(
+                network_id=network_id, timestamp=timestamp
+            ),
+            extra_patterns=frozenset(
+                {"message", "body", "text", "title", "link", "url", "code"}
+            ),
+        )
+
+
+network_read(
+    "get_notification_settings",
+    "Check which notifications are enabled.",
+    lambda e, n: e.get_notification_settings(network_id=n),
+)
+network_read(
+    "has_unread_notifications",
+    "Check for unread notifications without marking them read.",
+    lambda e, n: e.has_unread_notifications(network_id=n),
+)
 
 
 class BearerAuth:

@@ -138,6 +138,9 @@ READS: dict[str, dict[str, object]] = {
         "insight_type": "blocked",
     },
     "get_profiles_insights": {**WINDOW, "insight_type": "blocked"},
+    "get_notification_history": {**NETWORK, "timestamp": "2026-04-01T01:30:00Z"},
+    "get_notification_settings": NETWORK,
+    "has_unread_notifications": NETWORK,
 }
 
 
@@ -193,6 +196,24 @@ def test_transfer_totals_require_omitting_the_device(
     result = rpc(http, "tools/call", name="get_transfer_stats", arguments=NETWORK)
     assert result["structuredContent"] == {"data": {"total": 25}}
     eero.get_transfer_stats.assert_awaited_once_with(**NETWORK, device_id=None)
+
+
+def test_notification_privacy(http: TestClient, eero: AsyncMock) -> None:
+    eero.get_notification_history.return_value = {
+        "meta": {"code": 200},
+        "data": [{"type": "offline", "message": "private", "link": "private"}],
+    }
+    response = rpc(
+        http, "tools/call", name="get_notification_history", arguments=NETWORK
+    )
+    assert "private" not in str(response)
+    assert response["structuredContent"]["data"][0]["type"] == "offline"
+    eero.has_unread_notifications.return_value = {"data": {"has_unread": False}}
+    response = rpc(
+        http, "tools/call", name="has_unread_notifications", arguments=NETWORK
+    )
+    assert response["structuredContent"]["data"]["has_unread"] is False
+    eero.mark_notifications_read.assert_not_awaited()
 
 
 def test_usage_window(http: TestClient, eero: AsyncMock) -> None:

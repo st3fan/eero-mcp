@@ -787,6 +787,35 @@ network_read(
 )
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_profile(network_id: str, profile_id: str) -> dict[str, object]:
+    """Read a household profile by bare profile_id, not name."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_profile(network_id=network_id, profile_id=profile_id)
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_profile_devices(network_id: str, profile_id: str) -> dict[str, object]:
+    """List devices assigned to one bare profile_id."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_profile_devices(network_id=network_id, profile_id=profile_id)
+        )
+
+
+network_read(
+    "get_profiles",
+    "List household profiles for this network. Names may repeat.",
+    lambda e, n: e.get_profiles(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

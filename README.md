@@ -1,0 +1,2 @@
+# eero-mcp
+Eero MCP

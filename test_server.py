@@ -64,6 +64,11 @@ READS: dict[str, dict[str, object]] = {
         "start_time": "2026-05-01T00:00:00Z",
         "end_time": "2026-05-03T00:00:00Z",
     },
+    "get_connections": {**NETWORK, "eero_id": "node-2"},
+    "get_eero": {**NETWORK, "eero_id": "node-2"},
+    "get_eero_support": {"eero_serial": "ABC123"},
+    "get_led_status": {**NETWORK, "eero_id": "node-2"},
+    "get_nightlight": {**NETWORK, "eero_id": "node-2"},
 }
 
 
@@ -72,7 +77,9 @@ def test_reads(
     http: TestClient, eero: AsyncMock, name: str, args: dict[str, object]
 ) -> None:
     read = getattr(eero, name)
-    for key in args.keys() & {"network_id"}:
+    for key in args:
+        if not key.endswith(("_id", "serial")):
+            continue
         invalid = {**args, key: "/wrong/target"}
         assert rpc(http, "tools/call", name=name, arguments=invalid)["isError"]
     read.assert_not_awaited()

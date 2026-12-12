@@ -1068,6 +1068,13 @@ network_read(
 )
 
 
+network_read(
+    "get_dns_settings",
+    "Read the network record for DNS resolver mode and caching. Saved servers may be inactive.",
+    lambda e, n: e.get_dns_settings(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

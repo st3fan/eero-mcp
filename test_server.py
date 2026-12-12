@@ -155,6 +155,10 @@ READS: dict[str, dict[str, object]] = {
     "get_invites": NETWORK,
     "get_members": NETWORK,
     "get_permissions": NETWORK,
+    "get_entitlement_features": NETWORK,
+    "get_model_capabilities": NETWORK,
+    "get_premium_customer": {},
+    "get_upsell_features": NETWORK,
 }
 
 
@@ -229,21 +233,25 @@ def test_invitation_privacy(http: TestClient, eero: AsyncMock) -> None:
     eero.query_invite.assert_not_awaited()
 
 
-def test_account_privacy(http: TestClient, eero: AsyncMock) -> None:
-    eero.get_account.return_value = {
+@pytest.mark.parametrize("name", ["get_account", "get_premium_customer"])
+def test_account_privacy(http: TestClient, eero: AsyncMock, name: str) -> None:
+    read = getattr(eero, name)
+    read.return_value = {
         "data": {
             "networks": {"count": 2},
             "contact": {"value": "hidden"},
             "email": "hidden",
             "billing": {"address": "hidden"},
+            "invoice_url": "hidden",
+            "card": {"number": "hidden"},
             "mobile": "hidden",
             "user_token": "hidden",
         }
     }
-    response = rpc(http, "tools/call", name="get_account")
+    response = rpc(http, "tools/call", name=name)
     assert "hidden" not in str(response)
     assert response["structuredContent"]["data"]["networks"] == {"count": 2}
-    eero.get_account.assert_awaited_once_with()
+    read.assert_awaited_once_with()
 
 
 def test_notification_privacy(http: TestClient, eero: AsyncMock) -> None:

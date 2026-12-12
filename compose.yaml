@@ -4,7 +4,11 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      MCP_TOKEN: ${MCP_TOKEN:?Set MCP_TOKEN in .env}
+      MCP_AUTH_MODE: ${MCP_AUTH_MODE:-bearer}
+      MCP_TOKEN: ${MCP_TOKEN:-}
+      MCP_OAUTH_ISSUER: ${MCP_OAUTH_ISSUER:-}
+      MCP_OAUTH_JWKS_URL: ${MCP_OAUTH_JWKS_URL:-}
+      MCP_OAUTH_RESOURCE: ${MCP_OAUTH_RESOURCE:-}
     volumes:
       - credentials:/app/data
 

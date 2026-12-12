@@ -28,11 +28,21 @@ from starlette.routing import Mount, Route
 from starlette.templating import Jinja2Templates
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from oauth import configured_oauth
+
 # The SDK can log upstream error details. Only surface our own failure messages.
 logging.getLogger("eero").propagate = False
 logging.getLogger("eero").addHandler(logging.NullHandler())
 
-mcp = FastMCP("Eero", stateless_http=True, json_response=True)
+oauth = configured_oauth()
+mcp = FastMCP(
+    "Eero",
+    stateless_http=True,
+    json_response=True,
+    auth=oauth.settings if oauth else None,
+    token_verifier=oauth,
+    transport_security=oauth.transport if oauth else None,
+)
 templates = Jinja2Templates(directory="templates")
 
 
@@ -1201,13 +1211,21 @@ async def auth(request: Request) -> Response:
         return page(step, f"Check your {field} and try again.")
 
 
+local_only = Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+transport = mcp.streamable_http_app()
+mcp_host = (
+    Middleware(TrustedHostMiddleware, allowed_hosts=[oauth.host])
+    if oauth
+    else local_only
+)
 app = Starlette(
     routes=[
-        Route("/auth", auth, methods=["GET", "POST"]),
-        Mount("/", app=BearerAuth(mcp.streamable_http_app())),
-    ],
-    middleware=[
-        Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+        Route("/auth", auth, methods=["GET", "POST"], middleware=[local_only]),
+        Mount(
+            "/",
+            app=transport if oauth else BearerAuth(transport),
+            middleware=[mcp_host],
+        ),
     ],
     lifespan=lifespan,
 )

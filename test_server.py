@@ -159,6 +159,9 @@ READS: dict[str, dict[str, object]] = {
     "get_model_capabilities": NETWORK,
     "get_premium_customer": {},
     "get_upsell_features": NETWORK,
+    "get_backup_internet": NETWORK,
+    "get_cellular_backup_events": NETWORK,
+    "get_cellular_backup_usage": NETWORK,
 }
 
 

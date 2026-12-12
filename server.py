@@ -73,13 +73,25 @@ async def get_networks() -> dict[str, object]:
         return result(await eero.get_networks())
 
 
+def validate_network_id(network_id: str) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", network_id):
+        raise ToolError("Provide a bare network ID from get_networks.")
+
+
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def get_eeros(network_id: str) -> dict[str, object]:
     """List mesh nodes using the network ID or final URL segment from get_networks. Missing status does not mean offline."""
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", network_id):
-        raise ToolError("Provide a bare network ID from get_networks.")
+    validate_network_id(network_id)
     async with authenticated_client() as eero:
         return result(await eero.get_eeros(network_id=network_id))
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_devices(network_id: str) -> dict[str, object]:
+    """List client devices using the network ID or final URL segment from get_networks. Missing status does not mean offline."""
+    validate_network_id(network_id)
+    async with authenticated_client() as eero:
+        return result(await eero.get_devices(network_id=network_id))
 
 
 class BearerAuth:

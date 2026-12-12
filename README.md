@@ -1,11 +1,12 @@
 # eero-mcp
 
-Ask an MCP agent which Eero networks you manage and which mesh nodes are offline. Two read-only tools report what Eero sees:
+Ask an MCP agent about your Eero networks, mesh nodes and client devices. Three read-only tools report what Eero sees:
 
 - `get_networks()` lists the account's networks. A network reporting `error` may still have working nodes.
 - `get_eeros(network_id)` lists mesh nodes for one network. Pass the ID as a string, for example `"72"` for `/2.2/networks/72` in the network's `url`.
+- `get_devices(network_id)` lists client devices for one network using the same bare ID.
 
-Both tools return the `eero-api` response directly in MCP `structuredContent`, preserving `meta`, `data` and nested fields. The SDK masks sensitive fields by key name. Missing statuses stay missing and do not imply an outage. A failed check returns a tool error.
+All three tools return the `eero-api` response directly in MCP `structuredContent`, preserving `meta`, `data` and nested fields. The SDK masks sensitive fields by key name. Missing statuses stay missing and do not imply an outage. A failed check returns a tool error.
 
 ## Run with Docker Compose
 
@@ -33,10 +34,11 @@ bearer_token_env_var = "MCP_TOKEN"
 
 Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then restart the client. Never put tokens or Eero sign-in details in a prompt. Only connect trusted agents: responses can include network IDs, IP addresses, node locations and configuration details. To rotate the token, change it on both sides and run `docker compose up -d`.
 
-1. Confirm the agent discovers only `get_networks` and `get_eeros` on this server.
+1. Confirm the agent discovers only `get_networks`, `get_eeros` and `get_devices` on this server.
 2. Ask “Which Eero networks do I manage, and what is the status of each?” Check that the agent calls the tool and compare the answer with the Eero app. Duplicate names stay separate.
 3. Ask “Which eeros are offline on Home?” using one of the listed names. Compare the locations and statuses with the app.
-4. Run `docker compose up -d --force-recreate`. Ask again in a fresh conversation. You should get the list without another code.
+4. Ask “Does Eero see my laptop on Home?” The device list can reveal device names, IP addresses and MAC addresses to the agent.
+5. Run `docker compose up -d --force-recreate`. Ask again in a fresh conversation. You should get the list without another code.
 
 ## Development
 

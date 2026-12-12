@@ -1018,6 +1018,13 @@ network_read(
 )
 
 
+network_read(
+    "get_multistaticip",
+    "Read WAN multi-static-IP configuration where available.",
+    lambda e, n: e.get_multistaticip(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

@@ -43,6 +43,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Which features are available to this network and supported by its hardware? | `get_entitlement_features`, `get_model_capabilities`, `get_premium_customer`, `get_upsell_features`. `get_premium_customer` takes no network ID. |
 | Has the network used cellular backup and how much data did it consume? | `get_backup_internet`, `get_cellular_backup_events`, `get_cellular_backup_usage`. |
 | Which fallback access points are configured and what did the last discovery report? | `discover_backup_ssids`, `list_backup_access_points`. |
+| Does this network have a multi-static-IP configuration? | `get_multistaticip`. |
 
 ## Run with Docker Compose
 

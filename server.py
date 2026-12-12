@@ -1025,6 +1025,13 @@ network_read(
 )
 
 
+network_read(
+    "get_routing",
+    "Read routing information without testing connectivity.",
+    lambda e, n: e.get_routing(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

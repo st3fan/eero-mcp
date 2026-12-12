@@ -44,6 +44,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Has the network used cellular backup and how much data did it consume? | `get_backup_internet`, `get_cellular_backup_events`, `get_cellular_backup_usage`. |
 | Which fallback access points are configured and what did the last discovery report? | `discover_backup_ssids`, `list_backup_access_points`. |
 | Does this network have a multi-static-IP configuration? | `get_multistaticip`. |
+| What routing information does Eero report for the selected network? | `get_routing`. |
 
 ## Run with Docker Compose
 

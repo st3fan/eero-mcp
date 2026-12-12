@@ -834,6 +834,43 @@ network_read(
 )
 
 
+network_read(
+    "get_advanced_content_filter",
+    "Read advanced content filtering for the network.",
+    lambda e, n: e.get_advanced_content_filter(network_id=n),
+)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_dns_policy_applications(
+    network_id: str, profile_id: str
+) -> dict[str, object]:
+    """List application rules for one profile by bare profile_id."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_dns_policy_applications(
+                network_id=network_id, profile_id=profile_id
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_profile_dns_policies(
+    network_id: str, profile_id: str
+) -> dict[str, object]:
+    """Read DNS filtering policies for one profile by bare profile_id."""
+    validate_network_id(network_id)
+    validate_id(profile_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_profile_dns_policies(
+                network_id=network_id, profile_id=profile_id
+            )
+        )
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

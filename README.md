@@ -40,6 +40,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Which account information and supported SMS regions does Eero report? | `get_account`, `get_sms_countries`. No network ID required. |
 | Who has access to the selected network and which invitations remain pending? | `get_invites`, `get_members`. Invites may be unavailable. Redemption fields are masked. |
 | What access does my account have on this particular network? | `get_permissions`. |
+| Which features are available to this network and supported by its hardware? | `get_entitlement_features`, `get_model_capabilities`, `get_premium_customer`, `get_upsell_features`. `get_premium_customer` takes no network ID. |
 
 ## Run with Docker Compose
 

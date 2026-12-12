@@ -885,16 +885,27 @@ network_read(
 )
 
 
+ACCOUNT_FIELDS = frozenset(
+    {
+        "contact",
+        "address",
+        "invite",
+        "mobile",
+        "mfa",
+        "verification",
+        "card",
+        "receipt",
+        "invoice",
+        "stripe",
+    }
+)
+
+
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def get_account() -> dict[str, object]:
     """Read the signed-in account record with sensitive fields masked."""
     async with authenticated_client() as eero:
-        return result(
-            await eero.get_account(),
-            extra_patterns=frozenset(
-                {"contact", "address", "invite", "mobile", "mfa", "verification"}
-            ),
-        )
+        return result(await eero.get_account(), extra_patterns=ACCOUNT_FIELDS)
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
@@ -949,6 +960,32 @@ network_read(
     "get_permissions",
     "Read the signed-in account's permissions for one network.",
     lambda e, n: e.get_permissions(network_id=n),
+)
+
+
+network_read(
+    "get_entitlement_features",
+    "Read features the network is entitled to use.",
+    lambda e, n: e.get_entitlement_features(network_id=n),
+)
+network_read(
+    "get_model_capabilities",
+    "Check capabilities of hardware models on this network.",
+    lambda e, n: e.get_model_capabilities(network_id=n),
+)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_premium_customer() -> dict[str, object]:
+    """Read the signed-in account's premium customer record."""
+    async with authenticated_client() as eero:
+        return result(await eero.get_premium_customer(), extra_patterns=ACCOUNT_FIELDS)
+
+
+network_read(
+    "get_upsell_features",
+    "List network upgrade offers. Offers do not indicate active subscriptions.",
+    lambda e, n: e.get_upsell_features(network_id=n),
 )
 
 

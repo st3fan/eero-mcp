@@ -98,6 +98,10 @@ docker compose up -d
 
 ## Connect an agent
 
+Choose one authentication mode per server. Both modes give authorized clients read access to the **same Eero account**. Keep the browser setup above private in either mode.
+
+### Fixed token (default)
+
 Use Streamable HTTP with an `Authorization: Bearer …` header on every request. For example, with Codex put this in your user `config.toml`:
 
 ```toml
@@ -107,6 +111,43 @@ bearer_token_env_var = "MCP_TOKEN"
 ```
 
 Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then restart the client. Never put tokens or Eero sign-in details in a prompt. Only connect trusted agents: responses can include network IDs, IP addresses, node locations and configuration details. To rotate the token, change it on both sides and run `docker compose up -d`.
+
+### Pocket ID OAuth (0.2.0 or later)
+
+1. Register an API in Pocket ID. Use the exact HTTPS `/mcp` URL as the resource and create a user-delegated `eero:read` permission. Restrict access to the owner or a dedicated group. Explicitly grant and save this permission for each trusted client. Leave blanket access for metadata-document clients disabled.
+2. On a private LAN or VPN, proxy only `/mcp` and `/.well-known/oauth-protected-resource/mcp` to the loopback service. Terminate HTTPS and preserve the public Host header. Never forward `/auth` or the whole site.
+3. Replace the fixed token in `.env` with the settings below. Copy the exact `issuer` and `jwks_uri` from the provider's OpenID discovery document. Run `docker compose up -d` to recreate the service. OAuth ignores `MCP_TOKEN`. To switch back, remove the OAuth settings, set a fresh `MCP_TOKEN` and recreate the service.
+
+```dotenv
+MCP_AUTH_MODE=oauth
+MCP_OAUTH_ISSUER=https://id.example.org
+MCP_OAUTH_JWKS_URL=https://id.example.org/.well-known/jwks.json
+MCP_OAUTH_RESOURCE=https://mesh.example.org/mcp
+```
+
+For [OpenCode v2](https://github.com/anomalyco/opencode/blob/dev/services/site/src/docs/content/mcp-servers.mdx#oauth), configure a remote server without a fixed Authorization header:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "eero": {
+        "type": "remote",
+        "url": "https://mesh.example.org/mcp",
+        "oauth": { "scope": "eero:read" }
+      }
+    }
+  }
+}
+```
+
+Run `opencode mcp auth eero`. With public client metadata support, OpenCode uses `https://opencode.ai/oauth/opencode/client.json` as its client ID. If necessary, start sign-in once to see that client in Pocket ID, save its API grant and retry. Otherwise pre-register a public client with the agent's loopback callback and set `oauth.client_id` and `oauth.redirect_uri` to the registered values. For Codex, configure the HTTPS URL without `bearer_token_env_var`, grant its own client access and run `codex mcp login eero`.
+
+The agent discovers Pocket ID, opens passkey sign-in and consent, receives the authorization code on its own loopback callback and exchanges it with PKCE. The agent handles token storage and refresh. No callback or client secret belongs on Eero MCP. A 401 means the service needs a valid access token for this exact resource. For a 403 after login, check the delegated scope and sign in again. Signing keys are cached for five minutes; a new key ID can take 30 seconds to trigger a refresh.
+
+To remove access, revoke the grant and refresh tokens in Pocket ID and remove the user's group access. Already issued access tokens remain usable until expiry, so choose a short lifetime. Revoke access at the proxy too if immediate cutoff is necessary.
+
+### Verify the connection
 
 1. Confirm the agent discovers only the read-only tools listed above.
 2. Ask “Which Eero networks do I manage, and what is the status of each?” Check that the agent calls the tool and compare the answer with the Eero app. Duplicate names stay separate.

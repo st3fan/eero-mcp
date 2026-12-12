@@ -52,13 +52,25 @@ def rpc(http: TestClient, method: str, **params: object) -> dict[str, Any]:
     return response.json()["result"]
 
 
-def test_networks(http: TestClient, eero: AsyncMock) -> None:
-    tools = {tool["name"]: tool for tool in rpc(http, "tools/list")["tools"]}
-    assert set(tools) == {"get_networks", "get_eeros"}
-    assert all(tool["annotations"]["readOnlyHint"] for tool in tools.values())
-    assert not tools["get_networks"]["inputSchema"]["properties"]
-    assert tools["get_eeros"]["inputSchema"]["required"] == ["network_id"]
+DEVICE_READS = ("get_device", "get_device_labels", "get_device_priority")
 
+
+def test_discovery(http: TestClient, eero: AsyncMock) -> None:
+    tools = {tool["name"]: tool for tool in rpc(http, "tools/list")["tools"]}
+    assert set(tools) == {"get_networks", "get_eeros", "get_devices", *DEVICE_READS}
+    assert all(tool["annotations"]["readOnlyHint"] for tool in tools.values())
+    assert not any(tool["annotations"]["destructiveHint"] for tool in tools.values())
+    assert not tools["get_networks"]["inputSchema"]["properties"]
+    for name in ("get_eeros", "get_devices"):
+        assert tools[name]["inputSchema"]["required"] == ["network_id"]
+    for name in DEVICE_READS:
+        assert set(tools[name]["inputSchema"]["required"]) == {
+            "network_id",
+            "device_id",
+        }
+
+
+def test_networks(http: TestClient, eero: AsyncMock) -> None:
     eero.get_networks.return_value = {
         "meta": {"code": 200},
         "data": {
@@ -93,13 +105,6 @@ def test_eeros(http: TestClient, eero: AsyncMock) -> None:
             {"location": None, "status": " "},
         ]
     }
-    for identifier in ("", "/networks/72"):
-        result = rpc(
-            http, "tools/call", name="get_eeros", arguments={"network_id": identifier}
-        )
-        assert result["isError"]
-    eero.get_eeros.assert_not_awaited()
-
     result = rpc(http, "tools/call", name="get_eeros", arguments={"network_id": "72"})
     eero.get_eeros.assert_awaited_once_with(network_id="72")
     eero.get_networks.assert_not_awaited()
@@ -107,6 +112,63 @@ def test_eeros(http: TestClient, eero: AsyncMock) -> None:
     nodes = result["structuredContent"]["data"]
     assert nodes[0]["gateway"] is True
     assert nodes[1:] == eero.get_eeros.return_value["data"][1:]
+
+
+@pytest.mark.parametrize("name", ["get_eeros", "get_devices"])
+def test_requires_bare_network_id(http: TestClient, eero: AsyncMock, name: str) -> None:
+    for identifier in ("", "/networks/72"):
+        result = rpc(
+            http, "tools/call", name=name, arguments={"network_id": identifier}
+        )
+        assert result["isError"]
+    getattr(eero, name).assert_not_awaited()
+
+
+def test_devices(http: TestClient, eero: AsyncMock) -> None:
+    args = {"network_id": "home-42"}
+    device = {"hostname": "laptop", "connection": {"wired": False}}
+    eero.get_devices.return_value = {
+        "meta": {"code": 200},
+        "data": [device, {"extra": {"passcode": "hidden-code"}}],
+    }
+    result = rpc(http, "tools/call", name="get_devices", arguments=args)
+    eero.get_devices.assert_awaited_once_with(network_id="home-42")
+    assert "hidden-code" not in str(result)
+    response = result["structuredContent"]
+    assert response["meta"] == {"code": 200}
+    assert response["data"][0] == device
+    assert "passcode" in response["data"][1]["extra"]
+
+    eero.get_devices.return_value = {"data": []}
+    result = rpc(http, "tools/call", name="get_devices", arguments=args)
+    assert result["structuredContent"] == {"data": []}
+
+
+@pytest.mark.parametrize("name", DEVICE_READS)
+def test_device_reads(http: TestClient, eero: AsyncMock, name: str) -> None:
+    read = getattr(eero, name)
+    for network, device in [
+        ("/networks/72", "00:00:5e:00:53:01"),
+        ("72", "/devices/1"),
+        ("72", "00:00:5e:00:53"),
+    ]:
+        args = {"network_id": network, "device_id": device}
+        assert rpc(http, "tools/call", name=name, arguments=args)["isError"]
+    read.assert_not_awaited()
+
+    read.return_value = {
+        "meta": {"code": 200},
+        "data": {"model": "Laptop", "extra": {"password": "hidden-value"}},
+    }
+    for mac in ("00:00:5e:00:53:01", "00-00-5E-00-53-01", "00005e005301"):
+        args = {"network_id": "72", "device_id": mac}
+        result = rpc(http, "tools/call", name=name, arguments=args)
+        read.assert_awaited_with(**args)
+        assert "hidden-value" not in str(result)
+        response = result["structuredContent"]
+        assert response["meta"] == {"code": 200}
+        assert response["data"]["model"] == "Laptop"
+        assert "password" in response["data"]["extra"]
 
 
 def test_failures_are_not_empty_results(http: TestClient, eero: AsyncMock) -> None:

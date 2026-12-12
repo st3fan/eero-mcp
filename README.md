@@ -68,6 +68,18 @@ Open http://127.0.0.1:8000/auth in your browser. Enter your Eero email address a
 
 Keep the port on loopback. Anyone with access to the setup page before setup finishes can connect an account. For a remote server, run `ssh -N -L 8000:127.0.0.1:8000 user@server` on your computer and use the same local URLs through the encrypted tunnel. Don't publish `/auth` or expose the service to a shared network. Keep `.env` and the volume private.
 
+### Use a prebuilt image
+
+To skip the local build, replace `build: .` in `compose.yaml` with `image: ghcr.io/st3fan/eero-mcp:develop`. Keep the same `.env`, loopback binding and credentials volume. Run `docker compose up -d --pull always` to pull and start the selected image. If the package is private, sign in to GHCR with read access first.
+
+| Image tag | Published after checks pass |
+| --- | --- |
+| `develop` | Each push to `main` |
+| `latest` | A stable Git tag such as `v1.2.3` |
+| `1.2.3` | The same image as `latest` when `v1.2.3` is pushed |
+
+The release tags become available with the first stable release. Pin a version to stay on that release. Pull requests, other branches and prerelease tags do not publish images.
+
 ### Local session recovery
 
 If Eero rejects the saved session and `/auth` still shows connected, run these commands on the server to remove only the local session and reopen setup. Then sign in again at `/auth`. This keeps the volume and MCP token intact.

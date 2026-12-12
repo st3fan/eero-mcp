@@ -10,7 +10,8 @@
 
 ## Packaging and deployment
 
-- Distribute the source through GitHub. Build the Docker image locally and run it with Docker Compose on a user-managed server. Configure the service through environment variables. No container registry is required.
+- Distribute source through GitHub and optional prebuilt images through GitHub Container Registry. After checks pass, use official Docker Actions to publish `develop` from `main` and both `X.Y.Z` and `latest` from a stable `vX.Y.Z` tag. Publishing does not deploy the service.
+- Keep local Docker builds available without requiring access to the published image. Run with Docker Compose on a user-managed server and configure the service through environment variables.
 
 ## Development and checks
 

@@ -1,0 +1,12 @@
+services:
+  eero-mcp:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      MCP_TOKEN: ${MCP_TOKEN:?Set MCP_TOKEN in .env}
+    volumes:
+      - credentials:/app/data
+
+volumes:
+  credentials:

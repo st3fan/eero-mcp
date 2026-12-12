@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eero MCP · Account connection</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f6fa; color: #14233a; font: 16px/1.5 system-ui, sans-serif;
+         display: grid; min-height: 100svh; place-items: center; padding: 18px }
+  main { width: min(100%, 430px); background: white; border: 1px solid #dee5ed;
+         border-radius: 22px; padding: clamp(24px, 6vw, 40px); box-shadow: 0 12px 40px #173f710a }
+  header { display: flex; align-items: center; gap: 10px; font-weight: 650 }
+  svg { background: #124fc4; border-radius: 11px; padding: 8px; width: 38px; height: 38px }
+  h1 { font-size: 27px; letter-spacing: -.035em; margin: 28px 0 6px; line-height: 1.2 }
+  p { margin: 0; color: #51637a }
+  form { margin-top: 26px }
+  label { font-size: 14px; font-weight: 600 }
+  input, button { font: inherit; padding: 12px 14px; border-radius: 10px; width: 100%; border: 1px solid #b9c6d6; margin-top: 6px }
+  button { margin-top: 16px; background: #124fc4; border: none; color: white; font-weight: 600; cursor: pointer }
+  button:hover { background: #0f409e }
+  :focus-visible { outline: 3px solid #83b4ff; outline-offset: 2px }
+  footer { font-size: 14px; margin-top: 22px; color: #51637a }
+  a { color: #124fc4 }
+  [role=alert] { margin-top: 12px; color: #ad281c; font-size: 14px }
+</style>
+<main>
+  <header>
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M2 8q10-9 20 0M5.5 12q6.5-6 13 0M9 16q3-3 6 0"/><circle cx="12" cy="20" r="1" fill="white"/>
+    </svg>
+    Eero MCP
+  </header>
+  {% if step == 'done' %}
+    <h1>Account connected</h1>
+    <p>Your session is saved on this server. You can close this page and ask your agent about your networks.</p>
+  {% else %}
+    {% set verify = step == 'code' %}
+    <h1>{{ 'Check your email' if verify else 'Connect to Eero' }}</h1>
+    <p>{{ 'Enter the one-time code Eero sent you.' if verify else 'Eero will send a one-time code to the email address on your account.' }}</p>
+    <form method="post" action="/auth">
+      {% if verify %}
+        <input type="hidden" name="attempt" value="{{ attempt }}">
+        <label for="code">One-time code</label>
+        <input id="code" name="code" autocomplete="one-time-code" required>
+      {% else %}
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      {% endif %}
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      <button>{{ 'Verify code' if verify else 'Send code' }}</button>
+    </form>
+    <footer>
+      {% if verify %}<a href="/auth">Start over</a>
+      {% else %}Your agent can read network and mesh details, including IP addresses and node locations. Only connect agents you trust.{% endif %}
+    </footer>
+  {% endif %}
+</main>
+</html>

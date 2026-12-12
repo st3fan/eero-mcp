@@ -1,2 +1,51 @@
 # eero-mcp
-Eero MCP
+
+Ask an MCP agent which Eero networks you manage and which mesh nodes are offline. Two read-only tools report what Eero sees:
+
+- `get_networks()` lists the account's networks. A network reporting `error` may still have working nodes.
+- `get_eeros(network_id)` lists mesh nodes for one network. Pass the ID as a string, for example `"72"` for `/2.2/networks/72` in the network's `url`.
+
+Both tools return the `eero-api` response directly in MCP `structuredContent`, preserving `meta`, `data` and nested fields. The SDK masks sensitive fields by key name. Missing statuses stay missing and do not imply an outage. A failed check returns a tool error.
+
+## Run with Docker Compose
+
+Use a private, single-owner machine with Docker and Compose. From a fresh checkout, create a random MCP token once and build the image locally:
+
+```sh
+umask 077
+printf 'MCP_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env
+docker compose up --build -d
+```
+
+Open http://127.0.0.1:8000/auth in your browser. Enter your Eero email address and then the one-time code Eero sends you. Only a verified session is saved, in `/app/data/session.json` on the `credentials` volume. If the session expires, sign in again. `docker compose down` keeps the volume. Adding `-v` deletes the saved session.
+
+Keep the port on loopback. Anyone with access to the setup page can start sign-in and replace the connected account. For a remote server, run `ssh -N -L 8000:127.0.0.1:8000 user@server` on your computer and use the same local URLs through the encrypted tunnel. Don't publish `/auth` or expose the service to a shared network. Keep `.env` and the volume private.
+
+## Connect an agent
+
+Use Streamable HTTP with an `Authorization: Bearer …` header on every request. For example, with Codex put this in your user `config.toml`:
+
+```toml
+[mcp_servers.eero]
+url = "http://127.0.0.1:8000/mcp"
+bearer_token_env_var = "MCP_TOKEN"
+```
+
+Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then restart the client. Never put tokens or Eero sign-in details in a prompt. Only connect trusted agents: responses can include network IDs, IP addresses, node locations and configuration details. To rotate the token, change it on both sides and run `docker compose up -d`.
+
+1. Confirm the agent discovers only `get_networks` and `get_eeros` on this server.
+2. Ask “Which Eero networks do I manage, and what is the status of each?” Check that the agent calls the tool and compare the answer with the Eero app. Duplicate names stay separate.
+3. Ask “Which eeros are offline on Home?” using one of the listed names. Compare the locations and statuses with the app.
+4. Run `docker compose up -d --force-recreate`. Ask again in a fresh conversation. You should get the list without another code.
+
+## Development
+
+Use Python 3.13+ and [uv](https://docs.astral.sh/uv/). Checks use a mocked Eero client and require no account.
+
+```sh
+uv sync --locked
+uv run ruff format --check .
+uv run ruff check .
+uv run ty check
+uv run python -m pytest
+```

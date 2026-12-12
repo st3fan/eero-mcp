@@ -1,0 +1,121 @@
+from collections.abc import Iterator
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from eero import EeroAuthenticationException, EeroNetworkException
+from starlette.testclient import TestClient
+
+from server import app
+
+
+@pytest.fixture(scope="module")
+def http() -> Iterator[TestClient]:
+    with (
+        patch("server.client"),
+        TestClient(app, base_url="http://localhost:8000") as session,
+    ):
+        yield session
+
+
+@pytest.fixture
+def eero(monkeypatch: pytest.MonkeyPatch) -> Iterator[AsyncMock]:
+    monkeypatch.setenv("MCP_TOKEN", "test")
+    with patch("server.client") as client:
+        mock = AsyncMock(is_authenticated=True)
+        client.return_value.__aenter__.return_value = mock
+        yield mock
+
+
+def test_requires_token(http: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MCP_TOKEN", raising=False)
+    headers = {"Authorization": "Bearer test"}
+    assert http.post("/mcp", headers=headers).status_code == 401
+    monkeypatch.setenv("MCP_TOKEN", "")
+    assert http.post("/mcp", headers=headers).status_code == 401
+    monkeypatch.setenv("MCP_TOKEN", "correct")
+    for method in ("POST", "GET", "DELETE"):
+        assert http.request(method, "/mcp").status_code == 401
+        assert http.request(method, "/mcp", headers=headers).status_code == 401
+
+
+def rpc(http: TestClient, method: str, **params: object) -> dict[str, Any]:
+    response = http.post(
+        "/mcp",
+        headers={
+            "Authorization": "Bearer test",
+            "Accept": "application/json, text/event-stream",
+        },
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+    )
+    assert response.status_code == 200
+    return response.json()["result"]
+
+
+def test_networks(http: TestClient, eero: AsyncMock) -> None:
+    tools = {tool["name"]: tool for tool in rpc(http, "tools/list")["tools"]}
+    assert set(tools) == {"get_networks", "get_eeros"}
+    assert all(tool["annotations"]["readOnlyHint"] for tool in tools.values())
+    assert not tools["get_networks"]["inputSchema"]["properties"]
+    assert tools["get_eeros"]["inputSchema"]["required"] == ["network_id"]
+
+    eero.get_networks.return_value = {
+        "meta": {"code": 200},
+        "data": {
+            "networks": {
+                "count": 3,
+                "data": [
+                    {"name": "Home", "status": "error", "url": "/2.2/networks/72"},
+                    {"name": "Home", "status": "offline"},
+                    {"id": 3},
+                ],
+            }
+        },
+    }
+    result = rpc(http, "tools/call", name="get_networks")
+    assert result["structuredContent"] == eero.get_networks.return_value
+    eero.get_networks.return_value = {"data": []}
+    assert (
+        rpc(http, "tools/call", name="get_networks")["structuredContent"]["data"] == []
+    )
+
+
+def test_eeros(http: TestClient, eero: AsyncMock) -> None:
+    eero.get_eeros.return_value = {
+        "data": [
+            {
+                "location": "Hall",
+                "status": "online",
+                "gateway": True,
+                "extra": {"password": "hidden-value", "otp": "hidden-code"},
+            },
+            {"location": "Office", "status": "offline"},
+            {"location": None, "status": " "},
+        ]
+    }
+    for identifier in ("", "/networks/72"):
+        result = rpc(
+            http, "tools/call", name="get_eeros", arguments={"network_id": identifier}
+        )
+        assert result["isError"]
+    eero.get_eeros.assert_not_awaited()
+
+    result = rpc(http, "tools/call", name="get_eeros", arguments={"network_id": "72"})
+    eero.get_eeros.assert_awaited_once_with(network_id="72")
+    eero.get_networks.assert_not_awaited()
+    assert "hidden" not in str(result)
+    nodes = result["structuredContent"]["data"]
+    assert nodes[0]["gateway"] is True
+    assert nodes[1:] == eero.get_eeros.return_value["data"][1:]
+
+
+def test_failures_are_not_empty_results(http: TestClient, eero: AsyncMock) -> None:
+    eero.get_networks.side_effect = [
+        EeroAuthenticationException("private"),
+        EeroNetworkException("private"),
+        {"data": {}},
+    ]
+    for message in ("/auth", "unavailable", "unavailable"):
+        result = rpc(http, "tools/call", name="get_networks")
+        assert result["isError"] and message in result["content"][0]["text"]
+        assert "private" not in str(result)

@@ -1,0 +1,170 @@
+import asyncio
+import logging
+import os
+import re
+import secrets
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from eero import (
+    EeroAuthenticationException,
+    EeroClient,
+    EeroException,
+    redact_sensitive,
+)
+from eero.logging import DEFAULT_SENSITIVE_PATTERNS
+from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from starlette.applications import Starlette
+from starlette.datastructures import Headers
+from starlette.middleware import Middleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.requests import Request
+from starlette.responses import Response
+from starlette.routing import Mount, Route
+from starlette.templating import Jinja2Templates
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+# The SDK can log upstream error details. Only surface our own failure messages.
+logging.getLogger("eero").propagate = False
+logging.getLogger("eero").addHandler(logging.NullHandler())
+
+mcp = FastMCP("Eero", stateless_http=True, json_response=True)
+templates = Jinja2Templates(directory="templates")
+
+
+def client() -> EeroClient:
+    return EeroClient(cookie_file="data/session.json", use_keyring=False)
+
+
+def result(response: dict[str, object]) -> dict[str, object]:
+    if not isinstance(response.get("data"), (dict, list)) or response["data"] == {}:
+        raise ValueError
+    return redact_sensitive(
+        response,
+        patterns=DEFAULT_SENSITIVE_PATTERNS
+        | {"otp", "passcode", "passphrase", "verification_code", "psk"},
+        visible_chars=0,
+    )
+
+
+@asynccontextmanager
+async def authenticated_client() -> AsyncGenerator[EeroClient]:
+    try:
+        # A pending browser login must never be used for a tool call.
+        async with client() as eero:
+            if eero.is_authenticated:
+                yield eero
+                return
+    except EeroAuthenticationException:
+        pass
+    except (EeroException, OSError, KeyError, TypeError, ValueError):
+        raise ToolError(
+            "Eero network information is unavailable. Try again later."
+        ) from None
+    raise ToolError("Ask the owner to sign in to Eero at /auth in a browser.")
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_networks() -> dict[str, object]:
+    """List Eero networks. An error does not imply an outage. Use get_eeros to check individual nodes."""
+    async with authenticated_client() as eero:
+        return result(await eero.get_networks())
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_eeros(network_id: str) -> dict[str, object]:
+    """List mesh nodes using the network ID or final URL segment from get_networks. Missing status does not mean offline."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", network_id):
+        raise ToolError("Provide a bare network ID from get_networks.")
+    async with authenticated_client() as eero:
+        return result(await eero.get_eeros(network_id=network_id))
+
+
+class BearerAuth:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        token = os.getenv("MCP_TOKEN", "").strip()
+        scheme, _, supplied = (
+            Headers(scope=scope).get("authorization", "").partition(" ")
+        )
+        if (
+            not token
+            or scheme.lower() != "bearer"
+            or not secrets.compare_digest(supplied.encode(), token.encode())
+        ):
+            await Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})(
+                scope, receive, send
+            )
+            return
+        await self.app(scope, receive, send)
+
+
+@asynccontextmanager
+async def lifespan(app: Starlette) -> AsyncGenerator[None]:
+    async with mcp.session_manager.run(), client() as login:
+        app.state.login = login
+        app.state.lock = asyncio.Lock()
+        app.state.pending = None
+        yield
+
+
+async def auth(request: Request) -> Response:
+    state = request.app.state
+    login: EeroClient = state.login
+
+    def page(step: str, error: str | None = None) -> Response:
+        return templates.TemplateResponse(
+            request,
+            "auth.html",
+            {"step": step, "error": error, "attempt": state.pending},
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+            },
+        )
+
+    if request.method != "POST":
+        return page("email")
+    if request.headers.get("origin") != str(request.base_url).rstrip("/"):
+        return Response(status_code=403)
+
+    form = await request.form(max_files=0)
+    step = "code" if "code" in form else "email"
+    async with state.lock:
+        try:
+            if step == "email":
+                email = str(form.get("email", "")).strip()
+                if "@" in email and await login.login(email):
+                    state.pending = secrets.token_urlsafe()
+                    return page("code")
+            elif not state.pending or form.get("attempt") != state.pending:
+                return page("email", "This sign-in has expired. Request a new code.")
+            elif (code := str(form["code"]).strip()) and await login.verify(code):
+                state.pending = None
+                if not login.credentials_persisted:
+                    return page(
+                        "email", "Could not save the session. Check the data volume."
+                    )
+                return page("done")
+        except EeroAuthenticationException:
+            pass
+        except (EeroException, OSError):
+            return page(step, "Could not complete sign-in. Please try again later.")
+        field = "code" if step == "code" else "email address"
+        return page(step, f"Check your {field} and try again.")
+
+
+app = Starlette(
+    routes=[
+        Route("/auth", auth, methods=["GET", "POST"]),
+        Mount("/", app=BearerAuth(mcp.streamable_http_app())),
+    ],
+    middleware=[
+        Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    ],
+    lifespan=lifespan,
+)

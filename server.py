@@ -251,6 +251,13 @@ async def get_nightlight(network_id: str, eero_id: str) -> dict[str, object]:
         return result(await eero.get_nightlight(network_id=network_id, eero_id=eero_id))
 
 
+network_read(
+    "get_diagnostics",
+    "Read existing diagnostics without running a check. Results may be stale.",
+    lambda e, n: e.get_diagnostics(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

@@ -22,6 +22,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | --- | --- |
 | What does my network report, and how fast was the last test? | `get_network`, `get_guest_network`, `get_premium_status`, `get_speed_tests` (optional `limit`, `start_time`, `end_time`). No test is started. |
 | Which clients are attached to a particular node and what does the node report? | `get_connections`, `get_eero`, `get_eero_support`, `get_led_status`, `get_nightlight`. Supply `eero_id` for a node, or the owner’s `eero_serial` alone for support. |
+| What did the most recent diagnostic check report? | `get_diagnostics`. |
 
 ## Run with Docker Compose
 

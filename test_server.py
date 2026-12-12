@@ -146,6 +146,9 @@ READS: dict[str, dict[str, object]] = {
     "get_profiles": NETWORK,
     "get_schedules": {**NETWORK, "profile_id": "profile-3"},
     "get_blacklist": NETWORK,
+    "get_advanced_content_filter": NETWORK,
+    "get_dns_policy_applications": {**NETWORK, "profile_id": "profile-3"},
+    "get_profile_dns_policies": {**NETWORK, "profile_id": "profile-3"},
 }
 
 

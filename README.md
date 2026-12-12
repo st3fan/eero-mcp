@@ -35,6 +35,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Which devices belong to a household profile? | `get_profile`, `get_profile_devices`, `get_profiles`. Use a bare `profile_id` for one profile. |
 | Is there a scheduled pause that might explain a device losing access? | `get_schedules`. Supply `profile_id`. |
 | Which clients does Eero report as blocked? | `get_blacklist`. |
+| What filtering or application rules apply to a profile? | `get_advanced_content_filter`, `get_dns_policy_applications`, `get_profile_dns_policies`. Profile reads need `profile_id`. |
 
 ## Run with Docker Compose
 

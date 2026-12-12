@@ -98,7 +98,10 @@ async def authenticated_client() -> AsyncGenerator[EeroClient]:
         raise ToolError(
             "Eero network information is unavailable. Try again later."
         ) from None
-    raise ToolError("Ask the owner to sign in to Eero at /auth in a browser.")
+    raise ToolError(
+        "Ask the owner to check /auth in a browser. If it already shows connected, "
+        "follow the local session recovery steps in the README."
+    )
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
@@ -1140,6 +1143,8 @@ class BearerAuth:
 async def lifespan(app: Starlette) -> AsyncGenerator[None]:
     async with mcp.session_manager.run(), client() as login:
         app.state.login = login
+        # Only startup loads a saved session. During setup even a pending OTP has a token.
+        app.state.connected = login.is_authenticated
         app.state.lock = asyncio.Lock()
         app.state.pending = None
         yield
@@ -1161,13 +1166,17 @@ async def auth(request: Request) -> Response:
         )
 
     if request.method != "POST":
-        return page("email")
-    if request.headers.get("origin") != str(request.base_url).rstrip("/"):
+        return page("done" if state.connected else "email")
+    if state.connected or request.headers.get("origin") != str(request.base_url).rstrip(
+        "/"
+    ):
         return Response(status_code=403)
 
     form = await request.form(max_files=0)
     step = "code" if "code" in form else "email"
     async with state.lock:
+        if state.connected:
+            return Response(status_code=403)
         try:
             if step == "email":
                 email = str(form.get("email", "")).strip()
@@ -1182,6 +1191,7 @@ async def auth(request: Request) -> Response:
                     return page(
                         "email", "Could not save the session. Check the data volume."
                     )
+                state.connected = True
                 return page("done")
         except EeroAuthenticationException:
             pass

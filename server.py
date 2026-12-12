@@ -88,7 +88,7 @@ async def get_eeros(network_id: str) -> dict[str, object]:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def get_devices(network_id: str) -> dict[str, object]:
-    """List client devices using the network ID or final URL segment from get_networks. Missing status does not mean offline."""
+    """List clients using the network ID or final URL segment from get_networks. The SDK masks the mac field. Missing status does not mean offline."""
     validate_network_id(network_id)
     async with authenticated_client() as eero:
         return result(await eero.get_devices(network_id=network_id))
@@ -99,12 +99,14 @@ def validate_device(network_id: str, device_id: str) -> None:
     if not re.fullmatch(
         r"[0-9a-f]{2}([:-]?)(?:[0-9a-f]{2}\1){4}[0-9a-f]{2}", device_id, re.IGNORECASE
     ):
-        raise ToolError("Provide the device MAC address from get_devices.")
+        raise ToolError(
+            "Ask the owner for the device's MAC address on this network. The SDK masks it in get_devices."
+        )
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def get_device(network_id: str, device_id: str) -> dict[str, object]:
-    """Read one client device using the bare network ID and its MAC address from get_devices."""
+    """Read client details using the bare network ID and an owner-supplied MAC address as device_id."""
     validate_device(network_id, device_id)
     async with authenticated_client() as eero:
         return result(await eero.get_device(network_id=network_id, device_id=device_id))
@@ -112,7 +114,7 @@ async def get_device(network_id: str, device_id: str) -> dict[str, object]:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def get_device_labels(network_id: str, device_id: str) -> dict[str, object]:
-    """Read hardware and manufacturer labels using the bare network ID and MAC address from get_devices."""
+    """Read hardware and manufacturer labels using the bare network ID and an owner-supplied MAC address as device_id."""
     validate_device(network_id, device_id)
     async with authenticated_client() as eero:
         return result(
@@ -122,7 +124,7 @@ async def get_device_labels(network_id: str, device_id: str) -> dict[str, object
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def get_device_priority(network_id: str, device_id: str) -> dict[str, object]:
-    """Check priority using the bare network ID and MAC address from get_devices. Missing priority means unknown."""
+    """Check priority using the bare network ID and an owner-supplied MAC address as device_id. Missing priority means unknown."""
     validate_device(network_id, device_id)
     async with authenticated_client() as eero:
         return result(

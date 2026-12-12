@@ -6,7 +6,7 @@ Ask an MCP agent about your Eero networks, mesh nodes and client devices. Six re
 - `get_eeros(network_id)` lists mesh nodes for one network. Pass the ID as a string, for example `"72"` for `/2.2/networks/72` in the network's `url`.
 - `get_devices(network_id)` lists client devices for one network using the same bare ID.
 
-For one client, pass the same network ID and use the `mac` from `get_devices` as `device_id`, for example `"00:00:5e:00:53:01"`. Use the MAC address alone, without a URL.
+For one client, pass the same network ID and supply its MAC address separately as `device_id`, for example `"00:00:5e:00:53:01"`. The SDK masks `mac` in `get_devices`. Use the address shown in the device's settings for that network. Names, masked values and URLs are not valid device IDs.
 
 - `get_device(network_id, device_id)` reads the client’s details.
 - `get_device_labels(network_id, device_id)` reads hardware and manufacturer labels.
@@ -43,7 +43,7 @@ Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then
 1. Confirm the agent discovers only the six read-only tools listed above.
 2. Ask “Which Eero networks do I manage, and what is the status of each?” Check that the agent calls the tool and compare the answer with the Eero app. Duplicate names stay separate.
 3. Ask “Which eeros are offline on Home?” using one of the listed names. Compare the locations and statuses with the app.
-4. Ask “Does Eero see my laptop on Home? What model and priority does it report?” The agent can see device names, hardware labels, IP addresses and MAC addresses.
+4. Ask “Does Eero see my laptop on Home?” To check its model or priority, provide the laptop's MAC address for Home to your trusted agent.
 5. Run `docker compose up -d --force-recreate`. Ask again in a fresh conversation. You should get the list without another code.
 
 ## Development

@@ -330,6 +330,21 @@ network_read(
 )
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_ouicheck(network_id: str, serial: str, version: str) -> dict[str, object]:
+    """Read the OUI check for an owner-supplied hardware serial and version."""
+    validate_network_id(network_id)
+    validate_id(serial)
+    if not re.fullmatch(r"[a-zA-Z0-9_.+-]+", version):
+        raise ToolError("Supply a hardware or firmware version.")
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_ouicheck(
+                network_id=network_id, serial=serial, version=version
+            )
+        )
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

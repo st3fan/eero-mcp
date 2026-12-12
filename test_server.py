@@ -69,6 +69,7 @@ READS: dict[str, dict[str, object]] = {
     "get_eero_support": {"eero_serial": "ABC123"},
     "get_led_status": {**NETWORK, "eero_id": "node-2"},
     "get_nightlight": {**NETWORK, "eero_id": "node-2"},
+    "get_diagnostics": NETWORK,
 }
 
 

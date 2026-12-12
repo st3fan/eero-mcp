@@ -41,4 +41,4 @@ You can keep all guidance at the repository root. If component guidance helps, p
 
 ## Project-specific human notes
 
-Add any local onboarding commands or project-specific review instructions here. This section is never overwritten by `$sdlc bootstrap`.
+Use [RELEASE.md](RELEASE.md) for this project's versioning rules, release checklist and GitHub Release notes template.

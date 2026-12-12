@@ -80,6 +80,8 @@ To skip the local build, replace `build: .` in `compose.yaml` with `image: ghcr.
 
 The release tags become available with the first stable release. Pin a version to stay on that release. Pull requests, other branches and prerelease tags do not publish images.
 
+Maintainers: see [the release checklist](RELEASE.md) for versioning, image verification and GitHub Release notes.
+
 ### Local session recovery
 
 If Eero rejects the saved session and `/auth` still shows connected, run these commands on the server to remove only the local session and reopen setup. Then sign in again at `/auth`. This keeps the volume and MCP token intact.

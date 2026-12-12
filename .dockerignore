@@ -3,4 +3,5 @@
 !uv.lock
 !server.py
 !oauth.py
+!access_log.py
 !templates/

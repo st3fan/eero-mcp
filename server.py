@@ -871,6 +871,13 @@ async def get_profile_dns_policies(
         )
 
 
+network_read(
+    "get_power_saving_schedules",
+    "Read power-saving schedules, not current power state.",
+    lambda e, n: e.get_power_saving_schedules(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

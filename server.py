@@ -1075,6 +1075,18 @@ network_read(
 )
 
 
+network_read(
+    "get_fast_transition",
+    "Read fast transition (802.11r) status.",
+    lambda e, n: e.get_fast_transition(network_id=n),
+)
+network_read(
+    "get_security_settings",
+    "Read the network record for security settings. Missing flags are unknown.",
+    lambda e, n: e.get_security_settings(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

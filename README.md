@@ -49,6 +49,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | Which port-forwarding rules are configured on my network? | `get_forwards`. |
 | What subnets are configured and which content filters apply to a selected subnet? | `get_subnet_content_filters`, `get_subnets_config`. Filters require `subnet_id`. |
 | Which DNS settings are active for IPv4 and IPv6? | `get_dns_settings`. Returns the full network record. |
+| Which network security features and roaming settings does Eero report? | `get_fast_transition`, `get_security_settings`. Security settings return the full network record. |
 
 ## Run with Docker Compose
 

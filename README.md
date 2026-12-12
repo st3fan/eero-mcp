@@ -25,6 +25,7 @@ Use the bare `network_id` from `get_networks` for network reads. Tool discovery 
 | What did the most recent diagnostic check report? | `get_diagnostics`. |
 | What happened around the time Wi-Fi slowed down? | `get_app_events`, `get_channel_utilization`, `get_network_scan`. Use `start` and `end` for utilization, `timestamp` and `page_size` for event pagination. |
 | Does Eero report an available or scheduled firmware update? | `get_updates`. |
+| Which support contacts does Eero list for this network? | `get_support`. |
 
 ## Run with Docker Compose
 

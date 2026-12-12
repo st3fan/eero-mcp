@@ -83,6 +83,7 @@ READS: dict[str, dict[str, object]] = {
     },
     "get_network_scan": NETWORK,
     "get_updates": NETWORK,
+    "get_support": NETWORK,
 }
 
 

@@ -316,6 +316,13 @@ network_read(
 )
 
 
+network_read(
+    "get_support",
+    "Read network support contacts without opening a ticket.",
+    lambda e, n: e.get_support(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

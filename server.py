@@ -258,6 +258,57 @@ network_read(
 )
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_app_events(
+    network_id: str, page_size: int | None = None, timestamp: str | None = None
+) -> dict[str, object]:
+    """Read app events with an optional timestamp cursor and page size."""
+    validate_network_id(network_id)
+    if page_size is not None and page_size < 1:
+        raise ToolError("Provide a positive page size.")
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_app_events(
+                network_id=network_id, page_size=page_size, timestamp=timestamp
+            )
+        )
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def get_channel_utilization(
+    network_id: str,
+    start: str,
+    end: str,
+    busy_threshold: int | None = None,
+    eero_id: int | None = None,
+    band: str | None = None,
+    granularity: int | None = None,
+    gap_data_placeholder: int | None = None,
+) -> dict[str, object]:
+    """Read channel utilization between start and end, optionally by band or numeric node ID."""
+    validate_network_id(network_id)
+    async with authenticated_client() as eero:
+        return result(
+            await eero.get_channel_utilization(
+                network_id=network_id,
+                start=start,
+                end=end,
+                busy_threshold=busy_threshold,
+                eero_id=eero_id,
+                band=band,
+                granularity=granularity,
+                gap_data_placeholder=gap_data_placeholder,
+            )
+        )
+
+
+network_read(
+    "get_network_scan",
+    "Read the last network scan without starting a scan.",
+    lambda e, n: e.get_network_scan(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

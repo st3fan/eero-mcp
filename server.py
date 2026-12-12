@@ -1006,6 +1006,18 @@ network_read(
 )
 
 
+network_read(
+    "discover_backup_ssids",
+    "Read existing backup Wi-Fi discovery results without starting discovery.",
+    lambda e, n: e.discover_backup_ssids(network_id=n),
+)
+network_read(
+    "list_backup_access_points",
+    "List saved fallback access points with sensitive fields masked.",
+    lambda e, n: e.list_backup_access_points(network_id=n),
+)
+
+
 class BearerAuth:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

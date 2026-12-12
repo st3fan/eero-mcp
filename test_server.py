@@ -162,6 +162,8 @@ READS: dict[str, dict[str, object]] = {
     "get_backup_internet": NETWORK,
     "get_cellular_backup_events": NETWORK,
     "get_cellular_backup_usage": NETWORK,
+    "discover_backup_ssids": NETWORK,
+    "list_backup_access_points": NETWORK,
 }
 
 
@@ -217,6 +219,20 @@ def test_transfer_totals_require_omitting_the_device(
     result = rpc(http, "tools/call", name="get_transfer_stats", arguments=NETWORK)
     assert result["structuredContent"] == {"data": {"total": 25}}
     eero.get_transfer_stats.assert_awaited_once_with(**NETWORK, device_id=None)
+
+
+def test_backup_discovery_is_passive(http: TestClient, eero: AsyncMock) -> None:
+    eero.discover_backup_ssids.return_value = {
+        "data": {
+            "state": "complete",
+            "results": [{"ssid": "hidden", "password": "hidden"}],
+        }
+    }
+    response = rpc(http, "tools/call", name="discover_backup_ssids", arguments=NETWORK)
+    assert response["structuredContent"]["data"]["state"] == "complete"
+    assert "hidden" not in str(response)
+    eero.start_backup_ssid_discovery.assert_not_awaited()
+    eero.backup_connectivity_check.assert_not_awaited()
 
 
 def test_invitation_privacy(http: TestClient, eero: AsyncMock) -> None:

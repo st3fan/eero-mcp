@@ -70,6 +70,18 @@ READS: dict[str, dict[str, object]] = {
     "get_led_status": {**NETWORK, "eero_id": "node-2"},
     "get_nightlight": {**NETWORK, "eero_id": "node-2"},
     "get_diagnostics": NETWORK,
+    "get_app_events": {**NETWORK, "page_size": 25, "timestamp": "2026-04-01T01:30:00Z"},
+    "get_channel_utilization": {
+        **NETWORK,
+        "start": "2026-04-01T01:00:00Z",
+        "end": "2026-04-04T03:00:00Z",
+        "busy_threshold": 75,
+        "eero_id": 23,
+        "band": "5GHz",
+        "granularity": 60,
+        "gap_data_placeholder": -1,
+    },
+    "get_network_scan": NETWORK,
 }
 
 

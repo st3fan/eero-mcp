@@ -87,7 +87,17 @@ Keep `MCP_BIND` on loopback unless you isolate the service with network controls
 
 `/auth` accepts any hostname. **Restrict it to the owner** at the network or proxy. Neither the MCP token nor Pocket ID protects setup. Anyone who can reach it before sign-in or during session recovery could connect an account.
 
-Both forms require the browser's `Origin` to match the request scheme, hostname and port. Preserve the original `Host` (including any nonstandard port) and `Origin`. If the proxy terminates HTTPS, have it overwrite `X-Forwarded-Proto` with `https` and configure Uvicorn to trust forwarded headers only from the proxy's address. If the page loads but submitting returns 403 before setup completes, check that the server sees the same HTTPS origin as the browser.
+Both forms require the browser's `Origin` to match the request scheme, hostname and port. Preserve the original `Host` (including any nonstandard port) and `Origin`. If the proxy terminates HTTPS, have it overwrite `X-Forwarded-Proto` with `https`. Uvicorn trusts these headers only from loopback (`127.0.0.1,::1`) by default.
+
+With Caddy on the Docker host forwarding to `127.0.0.1:8080`, the container typically sees the Docker bridge gateway as its peer. Find that address for the running service:
+
+```sh
+docker inspect -f '{{range .NetworkSettings.Networks}}{{println .Gateway}}{{end}}' "$(docker compose ps -q eero-mcp)"
+```
+
+Set `FORWARDED_ALLOW_IPS` in `.env` to the proxy's address as seen by the container, for example `FORWARDED_ALLOW_IPS=172.18.0.1`. Run `docker compose up -d` to apply it. Keep the published port on loopback, trust only the actual proxy peer and recheck the address if Docker recreates the network. Do not use `*`.
+
+If submitting returns 403, check `docker compose logs --tail 30 eero-mcp` for a matching `POST /auth` record. Before setup completes, a logged 403 means the origin was missing or did not match. After setup, the server rejects all submissions. If the request never reached the service, check the proxy's access rules.
 
 ### Update or build locally
 

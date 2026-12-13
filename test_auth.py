@@ -62,7 +62,7 @@ def test_connected_setup_is_read_only(
             assert len(records) == (4 if restored else 10)
             assert all(r["path"] == "/auth" and "arguments" not in r for r in records)
             assert [r["status"] for r in records[-2:]] == [403, 403]
-            assert http.get("/mcp").status_code == 400
+            assert http.get("/mcp").status_code == 401
 
 
 def test_setup_error_log(capsys: pytest.CaptureFixture[str]) -> None:

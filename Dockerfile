@@ -6,4 +6,5 @@ RUN uv sync --locked --no-dev && mkdir data && chown 10001:10001 data && chmod 7
 COPY server.py oauth.py access_log.py ./
 COPY templates/ templates/
 USER 10001:10001
+ENV UVICORN_PORT=8080
 CMD [".venv/bin/uvicorn", "server:app", "--host", "0.0.0.0", "--no-access-log"]

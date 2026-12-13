@@ -98,7 +98,8 @@ def test_pocket_id(monkeypatch: pytest.MonkeyPatch) -> None:
             assert metadata["resource"] == ORIGIN + "/mcp"
             assert metadata["authorization_servers"] == [ISSUER]
             assert metadata["scopes_supported"] == ["eero:read"]
-            assert http.get("/auth").status_code == 400
+            assert http.get("/auth").status_code == 200
+            assert http.get("https://setup.example.org:8443/auth").status_code == 200
             assert http.get("http://localhost:8000/auth").status_code == 200
             assert (
                 http.get(METADATA, headers={"Host": "other.example.org"}).status_code

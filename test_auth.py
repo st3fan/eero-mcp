@@ -12,7 +12,7 @@ from server import app
 def test_connected_setup_is_read_only(
     restored: bool, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    origin = "http://localhost:8000"
+    origin = "https://setup.example.org:8443"
     headers = {"Origin": origin}
     email = {"email": "owner@example.com"}
     code = {"code": "private-code", "attempt": "stale"}
@@ -22,11 +22,22 @@ def test_connected_setup_is_read_only(
         with TestClient(app, base_url=origin, headers=headers) as http:
             if not restored:
                 assert 'name="email"' in http.get("/auth").text
+                wrong_origin = {"Origin": "https://setup.example.org"}
+                assert (
+                    http.post("/auth", headers=wrong_origin, data=email).status_code
+                    == 403
+                )
+                login.login.assert_not_awaited()
                 login.login.return_value = True
                 form = http.post("/auth", data=email)
                 attempt = re.search(r'name="attempt" value="([^"]+)"', form.text)
                 assert attempt
                 code["attempt"] = attempt[1]
+                assert (
+                    http.post("/auth", headers=wrong_origin, data=code).status_code
+                    == 403
+                )
+                login.verify.assert_not_awaited()
                 # A pending OTP already gives the SDK an in-memory token.
                 login.is_authenticated = True
                 login.verify.side_effect = [False, True]
@@ -48,9 +59,10 @@ def test_connected_setup_is_read_only(
             assert code["code"] not in logs.out + logs.err
             assert code["attempt"] not in logs.out + logs.err
             records = [json.loads(line) for line in logs.out.splitlines()]
-            assert len(records) == (4 if restored else 8)
+            assert len(records) == (4 if restored else 10)
             assert all(r["path"] == "/auth" and "arguments" not in r for r in records)
             assert [r["status"] for r in records[-2:]] == [403, 403]
+            assert http.get("/mcp").status_code == 400
 
 
 def test_setup_error_log(capsys: pytest.CaptureFixture[str]) -> None:

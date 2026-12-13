@@ -66,9 +66,22 @@ printf 'MCP_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env
 docker compose up -d
 ```
 
-Open http://127.0.0.1:8000/auth in your browser. Enter your Eero email address and then the one-time code Eero sends you. Once the verified session is saved in `/app/data/session.json` on the `credentials` volume, `/auth` shows “Eero MCP is connected.” and rejects further sign-in attempts, including after restarts. This message confirms local setup, not live cloud availability.
+Open http://127.0.0.1:8080/auth in your browser. Enter your Eero email address and then the one-time code Eero sends you. Once the verified session is saved in `/app/data/session.json` on the `credentials` volume, `/auth` shows “Eero MCP is connected.” and rejects further sign-in attempts, including after restarts. This message confirms local setup, not live cloud availability.
 
-Keep the port on loopback. Anyone with access to the setup page before setup finishes can connect an account. For a remote server, run `ssh -N -L 8000:127.0.0.1:8000 user@server` on your computer and use the same local URLs through the encrypted tunnel. Don't publish `/auth` or expose the service to a shared network. Keep `.env` and the volume private.
+For a remote server, run `ssh -N -L 8080:127.0.0.1:8080 user@server` on your computer and use the same local URLs through the encrypted tunnel. Keep `.env` and the volume private.
+
+### Host address and port
+
+Both Compose files publish `127.0.0.1:8080` by default. To change the host port, add these settings to `.env` and run `docker compose up -d` again:
+
+```dotenv
+MCP_BIND=127.0.0.1
+MCP_PORT=9000
+```
+
+Use the published port in browser and agent URLs, SSH forwarding and proxy upstreams. The container still listens on port 8080. **Upgrading from port 8000?** Update your Compose file before pulling the new image. Set `MCP_PORT=8000` to keep your existing URLs.
+
+Keep `MCP_BIND` on loopback unless you isolate the service with network controls. A wider binding publishes the entire service, including `/auth`, without changing the allowed Host headers or origins. Anyone who can reach setup before sign-in finishes could connect an account.
 
 ### Update or build locally
 
@@ -106,7 +119,7 @@ Use Streamable HTTP with an `Authorization: Bearer …` header on every request.
 
 ```toml
 [mcp_servers.eero]
-url = "http://127.0.0.1:8000/mcp"
+url = "http://127.0.0.1:8080/mcp"
 bearer_token_env_var = "MCP_TOKEN"
 ```
 
@@ -115,7 +128,7 @@ Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then
 ### Pocket ID OAuth (0.2.0 or later)
 
 1. Register an API in Pocket ID. Use the exact HTTPS `/mcp` URL as the resource and create a user-delegated `eero:read` permission. Restrict access to the owner or a dedicated group. Explicitly grant and save this permission for each trusted client. Leave blanket access for metadata-document clients disabled.
-2. On a private LAN or VPN, proxy only `/mcp` and `/.well-known/oauth-protected-resource/mcp` to the loopback service. Terminate HTTPS and preserve the public Host header. Never forward `/auth` or the whole site.
+2. On a private LAN or VPN, proxy only `/mcp` and `/.well-known/oauth-protected-resource/mcp` to the published address (default `127.0.0.1:8080`). Changing `MCP_PORT` does not change the public HTTPS resource URL. Terminate HTTPS and preserve the public Host header. Never forward `/auth` or the whole site.
 3. Replace the fixed token in `.env` with the settings below. Copy the exact `issuer` and `jwks_uri` from the provider's OpenID discovery document. Run `docker compose up -d` to recreate the service. OAuth ignores `MCP_TOKEN`. To switch back, remove the OAuth settings, set a fresh `MCP_TOKEN` and recreate the service.
 
 ```dotenv

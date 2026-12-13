@@ -81,7 +81,7 @@ MCP_PORT=9000
 
 Use the published port in browser and agent URLs, SSH forwarding and proxy upstreams. The container still listens on port 8080. **Upgrading from port 8000?** Update your Compose file before pulling the new image. Set `MCP_PORT=8000` to keep your existing URLs.
 
-Keep `MCP_BIND` on loopback unless you isolate the service with network controls. A wider binding publishes the entire service, including `/auth`. MCP hostname restrictions still apply to `/mcp` and OAuth discovery.
+Keep `MCP_BIND` on loopback unless you isolate the service with network controls. A wider binding publishes the entire service, including `/auth`. Only OAuth mode restricts `/mcp` and discovery to the configured resource hostname.
 
 ### Browser setup behind a reverse proxy
 
@@ -130,6 +130,8 @@ docker compose up -d
 Choose one authentication mode per server. Both modes give authorized clients read access to the **same Eero account**. Keep the browser setup above private in either mode.
 
 ### Fixed token (default)
+
+Bearer mode accepts any hostname. Behind Caddy, use your private HTTPS URL (for example `https://mesh.example.org/mcp`) without rewriting `Host`. Restrict access at the proxy. CLI clients can omit `Origin`; if present, it must match the request scheme, hostname and port. For HTTPS termination, see [proxy setup](#browser-setup-behind-a-reverse-proxy).
 
 Use Streamable HTTP with an `Authorization: Bearer …` header on every request. For example, with Codex put this in your user `config.toml`:
 

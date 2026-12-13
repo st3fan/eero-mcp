@@ -16,12 +16,12 @@ from eero import (
 from eero.logging import DEFAULT_SENSITIVE_PATTERNS
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from starlette.applications import Starlette
-from starlette.datastructures import Headers
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.requests import Request
+from starlette.requests import HTTPConnection, Request
 from starlette.responses import Response
 from starlette.routing import Mount, Route
 from starlette.templating import Jinja2Templates
@@ -38,7 +38,10 @@ mcp = FastMCP(
     json_response=True,
     auth=oauth.settings if oauth else None,
     token_verifier=oauth,
-    transport_security=oauth.transport if oauth else None,
+    # The SDK couples Host and Origin checks. BearerAuth checks Origin separately.
+    transport_security=oauth.transport
+    if oauth
+    else TransportSecuritySettings(enable_dns_rebinding_protection=False),
 )
 templates = Jinja2Templates(directory="templates")
 
@@ -1131,9 +1134,8 @@ class BearerAuth:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         token = os.getenv("MCP_TOKEN", "").strip()
-        scheme, _, supplied = (
-            Headers(scope=scope).get("authorization", "").partition(" ")
-        )
+        request = HTTPConnection(scope)
+        scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
         if (
             not token
             or scheme.lower() != "bearer"
@@ -1142,6 +1144,10 @@ class BearerAuth:
             await Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})(
                 scope, receive, send
             )
+            return
+        origin = request.headers.get("origin")
+        if origin is not None and origin != str(request.base_url).rstrip("/"):
+            await Response(status_code=403)(scope, receive, send)
             return
         await self.app(scope, receive, send)
 
@@ -1210,14 +1216,14 @@ async def auth(request: Request) -> Response:
 
 log_mcp_dispatch(mcp)
 transport = mcp.streamable_http_app()
-mcp_hosts = [oauth.host] if oauth else ["localhost", "127.0.0.1"]
 app = Starlette(
     routes=[
         Route("/auth", auth, methods=["GET", "POST"]),
         Mount(
             "/",
-            app=transport if oauth else BearerAuth(transport),
-            middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=mcp_hosts)],
+            app=TrustedHostMiddleware(transport, allowed_hosts=[oauth.host])
+            if oauth
+            else BearerAuth(transport),
         ),
     ],
     middleware=[Middleware(AccessLog)],

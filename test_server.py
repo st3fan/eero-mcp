@@ -42,6 +42,23 @@ def test_requires_token(http: TestClient, monkeypatch: pytest.MonkeyPatch) -> No
         assert http.request(method, "/mcp", headers=headers).status_code == 401
 
 
+def test_bearer_behind_proxy(http: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MCP_TOKEN", "test")
+    origin = "https://mesh.example.org:8443"
+    url = origin + "/mcp"
+    headers = {
+        "Authorization": "Bearer test",
+        "Accept": "application/json, text/event-stream",
+    }
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    assert http.post(url, headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert http.post(url, headers=headers, json=body).json()["result"]["tools"]
+    headers["Origin"] = origin
+    assert http.post(url, headers=headers, json=body).status_code == 200
+    headers["Origin"] = "https://mesh.example.org"
+    assert http.post(url, headers=headers, json=body).status_code == 403
+
+
 def rpc(http: TestClient, method: str, **params: object) -> dict[str, Any]:
     response = http.post(
         "/mcp",

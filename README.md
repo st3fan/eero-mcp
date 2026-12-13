@@ -81,7 +81,13 @@ MCP_PORT=9000
 
 Use the published port in browser and agent URLs, SSH forwarding and proxy upstreams. The container still listens on port 8080. **Upgrading from port 8000?** Update your Compose file before pulling the new image. Set `MCP_PORT=8000` to keep your existing URLs.
 
-Keep `MCP_BIND` on loopback unless you isolate the service with network controls. A wider binding publishes the entire service, including `/auth`, without changing the allowed Host headers or origins. Anyone who can reach setup before sign-in finishes could connect an account.
+Keep `MCP_BIND` on loopback unless you isolate the service with network controls. A wider binding publishes the entire service, including `/auth`. MCP hostname restrictions still apply to `/mcp` and OAuth discovery.
+
+### Browser setup behind a reverse proxy
+
+`/auth` accepts any hostname. **Restrict it to the owner** at the network or proxy. Neither the MCP token nor Pocket ID protects setup. Anyone who can reach it before sign-in or during session recovery could connect an account.
+
+Both forms require the browser's `Origin` to match the request scheme, hostname and port. Preserve the original `Host` (including any nonstandard port) and `Origin`. If the proxy terminates HTTPS, have it overwrite `X-Forwarded-Proto` with `https` and configure Uvicorn to trust forwarded headers only from the proxy's address. If the page loads but submitting returns 403 before setup completes, check that the server sees the same HTTPS origin as the browser.
 
 ### Update or build locally
 
@@ -128,7 +134,7 @@ Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then
 ### Pocket ID OAuth (0.2.0 or later)
 
 1. Register an API in Pocket ID. Use the exact HTTPS `/mcp` URL as the resource and create a user-delegated `eero:read` permission. Restrict access to the owner or a dedicated group. Explicitly grant and save this permission for each trusted client. Leave blanket access for metadata-document clients disabled.
-2. On a private LAN or VPN, proxy only `/mcp` and `/.well-known/oauth-protected-resource/mcp` to the published address (default `127.0.0.1:8080`). Changing `MCP_PORT` does not change the public HTTPS resource URL. Terminate HTTPS and preserve the public Host header. Never forward `/auth` or the whole site.
+2. On a private LAN or VPN, proxy only `/mcp` and `/.well-known/oauth-protected-resource/mcp` for agents to the published address (default `127.0.0.1:8080`). Changing `MCP_PORT` does not change the public HTTPS resource URL. Terminate HTTPS and preserve the public Host header. Keep [browser setup](#browser-setup-behind-a-reverse-proxy) separate from agent access.
 3. Replace the fixed token in `.env` with the settings below. Copy the exact `issuer` and `jwks_uri` from the provider's OpenID discovery document. Run `docker compose up -d` to recreate the service. OAuth ignores `MCP_TOKEN`. To switch back, remove the OAuth settings, set a fresh `MCP_TOKEN` and recreate the service.
 
 ```dotenv

@@ -1208,21 +1208,16 @@ async def auth(request: Request) -> Response:
         return page(step, f"Check your {field} and try again.")
 
 
-local_only = Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 log_mcp_dispatch(mcp)
 transport = mcp.streamable_http_app()
-mcp_host = (
-    Middleware(TrustedHostMiddleware, allowed_hosts=[oauth.host])
-    if oauth
-    else local_only
-)
+mcp_hosts = [oauth.host] if oauth else ["localhost", "127.0.0.1"]
 app = Starlette(
     routes=[
-        Route("/auth", auth, methods=["GET", "POST"], middleware=[local_only]),
+        Route("/auth", auth, methods=["GET", "POST"]),
         Mount(
             "/",
             app=transport if oauth else BearerAuth(transport),
-            middleware=[mcp_host],
+            middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=mcp_hosts)],
         ),
     ],
     middleware=[Middleware(AccessLog)],

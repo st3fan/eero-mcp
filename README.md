@@ -4,6 +4,22 @@
 
 **Eero MCP** is a self-hosted Model Context Protocol server that lets you ask an AI assistant about your Eero home network. Find out which devices are connected, whether an eero is offline, or how much data your laptop used yesterday. Your assistant can read network information without changing settings or seeing your Eero credentials.
 
+## Project Status
+
+Eero MCP is under active development. To request a feature, suggest an improvement or report a bug, start a conversation in [GitHub Discussions](https://github.com/st3fan/eero-mcp/discussions). Please keep credentials, private network details and security vulnerabilities out of public posts.
+
+## Security
+
+**Eero MCP is read-only. Your Eero credentials are not.**
+
+Eero MCP saves your Eero Cloud API session credentials in `/app/data/session.json` inside the persistent `credentials` Docker volume. Anyone who can read that file may be able to change your network settings directly through the Eero Cloud APIs.
+
+- Restrict access to the Docker host, the `credentials` volume and its backups. Don't mount the volume in other containers.
+- Keep your MCP bearer token and `.env` file private.
+- Only allow the owner to reach `/auth`. Neither the MCP bearer token nor OAuth protects this setup page.
+- Use HTTPS for remote connections to the MCP server.
+- Connect only assistants you trust. Your AI provider may receive device names, IP addresses and usage statistics.
+
 ## Setup
 
 Save this as `docker-compose.yaml` or paste it into the stack editor in Arcane or Portainer:

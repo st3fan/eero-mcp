@@ -1,6 +1,6 @@
 # Connect an agent through Pocket ID v3
 
-Use Pocket ID to decide which people and agents can read your Eero account. Complete [Eero sign-in](../README.md#run-with-docker-compose) privately first. OAuth protects `/mcp` only. Keep `/auth` owner-only even after setup, since it reopens during account recovery.
+Use Pocket ID to decide which people and agents can read your Eero account. Complete [Eero sign-in](../README.md#setup) privately first. OAuth protects `/mcp` only. Keep `/auth` owner-only even after setup, since it reopens during account recovery.
 
 Replace `id.example.org` with your Pocket ID host and `mesh.example.org` with your Eero MCP host. Use **`https://mesh.example.org/mcp`** consistently in Pocket ID, Compose and the agent. The `/mcp` suffix matters. The Docker service address and the Pocket ID sign-in URL are different from this resource.
 

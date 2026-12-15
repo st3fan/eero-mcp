@@ -32,9 +32,17 @@ MCP_TOKEN=
 
 Run `docker compose up -d` or deploy the stack. The server listens only on the Docker host's loopback address. If Docker runs on another machine, run `ssh -N -L 8080:127.0.0.1:8080 user@server` on your computer and leave it running.
 
-Open [Eero sign-in](http://127.0.0.1:8080/auth) and enter your email address and the one-time code from Eero. The `credentials` volume keeps your session across restarts. Keep `/auth` private.
+### Connect to the Eero Cloud APIs
 
-For **OpenCode v2**, add this server to `~/.config/opencode/opencode.json`. If you already have `mcp.servers`, add just the `eero` entry.
+1. Open [http://127.0.0.1:8080/auth](http://127.0.0.1:8080/auth) in your browser.
+2. Enter the email address on your Eero account and select **Send code**.
+3. Enter the one-time code Eero emails you and select **Verify code**.
+
+The page confirms **Eero MCP is connected.** The server saves your Eero session in the `credentials` volume and reuses it after restarts. Keep `/auth` private. Your assistant only needs the bearer token, never your Eero sign-in code.
+
+### Connect OpenCode v2
+
+Add this server to `~/.config/opencode/opencode.json`. If you already have `mcp.servers`, add just the `eero` entry.
 
 ```json
 {

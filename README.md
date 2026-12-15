@@ -6,16 +6,33 @@
 
 ## Setup
 
-On the machine where you run your assistant, create a private bearer token and start the server with Docker Compose:
+Save this as `docker-compose.yaml` or paste it into the stack editor in Arcane or Portainer:
 
-```sh
-git clone https://github.com/st3fan/eero-mcp.git
-cd eero-mcp
-(umask 077; set -C; printf 'MCP_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env)
-docker compose up -d
+```yaml
+services:
+  eero-mcp:
+    image: ghcr.io/st3fan/eero-mcp:latest
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      UVICORN_PORT: "8080"
+      MCP_TOKEN: ${MCP_TOKEN:?Set MCP_TOKEN}
+    volumes:
+      - credentials:/app/data
+
+volumes:
+  credentials:
 ```
 
-Open [Eero sign-in](http://127.0.0.1:8080/auth) and enter your email address and the one-time code from Eero. The server saves your session locally. Keep `/auth` and `.env` private.
+Generate a bearer token with `openssl rand -hex 32`. Paste it after `=` in a private `.env` file next to `docker-compose.yaml`, or set `MCP_TOKEN` in your stack's environment variables.
+
+```dotenv
+MCP_TOKEN=
+```
+
+Run `docker compose up -d` or deploy the stack. The server listens only on the Docker host's loopback address. If Docker runs on another machine, run `ssh -N -L 8080:127.0.0.1:8080 user@server` on your computer and leave it running.
+
+Open [Eero sign-in](http://127.0.0.1:8080/auth) and enter your email address and the one-time code from Eero. The `credentials` volume keeps your session across restarts. Keep `/auth` private.
 
 For **OpenCode v2**, add this server to `~/.config/opencode/opencode.json`. If you already have `mcp.servers`, add just the `eero` entry.
 
@@ -34,7 +51,7 @@ For **OpenCode v2**, add this server to `~/.config/opencode/opencode.json`. If y
 }
 ```
 
-From the `eero-mcp` directory, load the token and check the connection:
+Set `MCP_TOKEN` in the shell where you run OpenCode to the same value as the stack. If you have the `.env` file locally, run this from its directory:
 
 ```sh
 export MCP_TOKEN="$(sed -n 's/^MCP_TOKEN=//p' .env)"
@@ -45,4 +62,4 @@ If OpenCode was already running, run `opencode service restart` so it picks up t
 
 Start OpenCode from the same shell and ask, “Which devices are on my Wi-Fi?”
 
-For remote access, see [Cloudflare Tunnel](runbooks/cloudflare.md). To use OAuth instead of a fixed token, see [Pocket ID](runbooks/pocketid.md).
+For [Cloudflare Tunnel](runbooks/cloudflare.md) or [Pocket ID OAuth](runbooks/pocketid.md), use the [full Compose file](compose.yaml) instead of the minimal example above.

@@ -15,7 +15,6 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
-      UVICORN_PORT: "8080"
       MCP_TOKEN: ${MCP_TOKEN:?Set MCP_TOKEN}
     volumes:
       - credentials:/app/data

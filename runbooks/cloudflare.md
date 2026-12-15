@@ -1,10 +1,10 @@
 # Publish Eero MCP with Cloudflare Tunnel
 
-Use a dedicated hostname such as `mesh.example.org` on a domain you manage in Cloudflare. The connector makes outbound connections. Keep Docker bound to `127.0.0.1` and complete [local Eero sign-in](../README.md#run-with-docker-compose) first. You can still use plain `docker compose up -d` without a tunnel.
+Use a dedicated hostname such as `mesh.example.org` on a domain you manage in Cloudflare. The connector makes outbound connections. Keep Docker bound to `127.0.0.1` and complete [local Eero sign-in](../README.md#setup) first. You can still use plain `docker compose up -d` without a tunnel.
 
 ## Choose how clients authenticate
 
-Keep your existing [MCP authentication](../README.md#connect-an-agent). The tunnel token only connects `cloudflared` to Cloudflare. It does not authorize tool calls.
+Keep your existing [MCP authentication](../README.md#setup). The tunnel token only connects `cloudflared` to Cloudflare. It does not authorize tool calls.
 
 - **Bearer:** Keep a strong `MCP_TOKEN` and configure your agent to send it on each request. For **v0.2.0** (including `:latest` while it points to that release), set the route's **HTTP Host Header** to `127.0.0.1:8080`. That version accepts only loopback hosts in bearer mode. Current source builds accept the public hostname without an override.
 - **OAuth:** Follow the [Pocket ID runbook](pocketid.md) to register `https://mesh.example.org/mcp` and grant `eero:read`. Preserve the public Host on both paths. Do not use the bearer override. Existing clients must use the new resource URL and sign in again.

@@ -147,6 +147,8 @@ Set `MCP_TOKEN` in the client's environment to the same value as in `.env`, then
 
 ### Pocket ID OAuth (0.2.0 or later)
 
+Follow the [Pocket ID v3 runbook](runbooks/pocketid.md) for the admin settings, OpenCode v2 and ChatGPT sign-in, and troubleshooting. The quick setup below assumes you already have a working Pocket ID instance.
+
 1. Register an API in Pocket ID. Use the exact HTTPS `/mcp` URL as the resource and create a user-delegated `eero:read` permission. Restrict access to the owner or a dedicated group. Explicitly grant and save this permission for each trusted client. Leave blanket access for metadata-document clients disabled.
 2. On a private LAN or VPN, proxy only `/mcp` and `/.well-known/oauth-protected-resource/mcp` for agents to the published address (default `127.0.0.1:8080`). Changing `MCP_PORT` does not change the public HTTPS resource URL. Terminate HTTPS and preserve the public Host header. Keep [browser setup](#browser-setup-behind-a-reverse-proxy) separate from agent access.
 3. Replace the fixed token in `.env` with the settings below. Copy the exact `issuer` and `jwks_uri` from the provider's OpenID discovery document. Run `docker compose up -d` to recreate the service. OAuth ignores `MCP_TOKEN`. To switch back, remove the OAuth settings, set a fresh `MCP_TOKEN` and recreate the service.

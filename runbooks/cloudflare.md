@@ -7,7 +7,7 @@ Use a dedicated hostname such as `mesh.example.org` on a domain you manage in Cl
 Keep your existing [MCP authentication](../README.md#connect-an-agent). The tunnel token only connects `cloudflared` to Cloudflare. It does not authorize tool calls.
 
 - **Bearer:** Keep a strong `MCP_TOKEN` and configure your agent to send it on each request. For **v0.2.0** (including `:latest` while it points to that release), set the route's **HTTP Host Header** to `127.0.0.1:8080`. That version accepts only loopback hosts in bearer mode. Current source builds accept the public hostname without an override.
-- **OAuth:** Set `MCP_OAUTH_RESOURCE=https://mesh.example.org/mcp` and register that exact resource and the `eero:read` grant in Pocket ID. Preserve the public Host on both paths. Do not use the bearer override. Existing clients must use the new resource URL and sign in again.
+- **OAuth:** Follow the [Pocket ID runbook](pocketid.md) to register `https://mesh.example.org/mcp` and grant `eero:read`. Preserve the public Host on both paths. Do not use the bearer override. Existing clients must use the new resource URL and sign in again.
 
 ## Create a tunnel and restrict its routes
 

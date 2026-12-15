@@ -70,6 +70,8 @@ Open http://127.0.0.1:8080/auth in your browser. Enter your Eero email address a
 
 For a remote server, run `ssh -N -L 8080:127.0.0.1:8080 user@server` on your computer and use the same local URLs through the encrypted tunnel. Keep `.env` and the volume private.
 
+For a public HTTPS endpoint without opening inbound ports, follow the [Cloudflare Tunnel runbook](runbooks/cloudflare.md). The optional `compose.cloudflare.yaml` adds a connector. Publish only the MCP paths and keep `/auth` private.
+
 ### Host address and port
 
 Both Compose files publish `127.0.0.1:8080` by default. To change the host port, add these settings to `.env` and run `docker compose up -d` again:
